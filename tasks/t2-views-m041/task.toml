@@ -1,0 +1,20 @@
+version = "1.0"
+artifacts = ["/workspace/answer.step"]
+
+[metadata]
+author_name = "YetBetterCAD Bench"
+category = "cad-from-images"
+tags = ["cad", "step", "abc", "faces-506", "vision"]
+difficulty_explanation = "Model a 506-face part from four rendered views"
+
+[verifier]
+environment_mode = "separate"
+timeout_sec = 900.0
+
+[agent]
+timeout_sec = 3600.0
+
+[environment]
+build_timeout_sec = 1800.0
+cpus = 2
+memory_mb = 4096

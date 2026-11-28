@@ -1,0 +1,15 @@
+# local environments
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# raw inputs and intermediate pipeline outputs (large; see README "Rebuild")
+data/
+build/
+
+# harbor run output
+jobs/
+
+# poster screenshot
+poster/preview.png

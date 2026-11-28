@@ -1,0 +1,106 @@
+# Predict the result of a CAD operation
+
+The code uses the SimpleCADAPI Python SDK (`scad`); `before` is the solid before this operation and the function returns the new solid `after`.
+
+Parameters:
+```python
+def _():
+    # ---- params ----
+    FRAME_W = scad.var("frame_w", 75.0000, unit="mm", comment="Square end-block width, centered on the common X axis")
+    REAR_L = scad.var("rear_l", 34.0000, unit="mm", comment="Rear block extends back from the X=0 datum")
+    BARREL_L = scad.var("barrel_l", 43.0000, unit="mm", comment="Separation between end blocks")
+    FRONT_L = scad.var("front_l", 33.0000, unit="mm", comment="Front block axial length")
+    BARREL_R = scad.var("barrel_r", 32.5000, unit="mm", comment="Central actuator barrel radius")
+    TIE_OFFSET = scad.var("tie_offset", 28.0000, unit="mm", comment="Symmetric Y and Z offsets of the four tie rods")
+    TIE_R = scad.var("tie_r", 5.0000, unit="mm", comment="Tie rod radius")
+    CROSS_HALF = scad.var("cross_half", 15.0000, unit="mm", comment="Half-width of the front cross-shaped webs")
+    CORNER_R = scad.var("corner_r", 13.0000, unit="mm", comment="Front corner relief radius and axial relief length")
+    MOUNT_R = scad.var("mount_r", 4.1900, unit="mm", comment="Rear blind mounting-hole radius")
+    MOUNT_DEPTH = scad.var("mount_depth", 13.0000, unit="mm", comment="Rear mounting-hole depth")
+    CAP_R = scad.var("cap_r", 8.0000, unit="mm", comment="Front tie-bolt cap radius")
+    CAP_L = scad.var("cap_l", 10.0000, unit="mm", comment="Front tie-bolt cap length")
+    CAP_AF = scad.var("cap_af", 8.0000, unit="mm", comment="Tie-bolt hex socket across flats")
+    CAP_SOCKET_DEPTH = scad.var("cap_socket_depth", 5.0000, unit="mm", comment="Tie-bolt hex socket depth")
+    REAR_BOSS_R = scad.var("rear_boss_r", 28.0000, unit="mm", comment="Rear circular boss radius")
+    REAR_BOSS_L = scad.var("rear_boss_l", 28.0000, unit="mm", comment="Rear circular boss length")
+    REAR_STEP_R = scad.var("rear_step_r", 14.0000, unit="mm", comment="Rear shaft root radius")
+    REAR_STEP_L = scad.var("rear_step_l", 4.0000, unit="mm", comment="Rear shaft root length")
+    KNOB_R = scad.var("knob_r", 12.5000, unit="mm", comment="Wrench collar turning radius")
+    KNOB_L = scad.var("knob_l", 8.0000, unit="mm", comment="Wrench collar length")
+    KNOB_FLAT = scad.var("knob_flat", 11.0000, unit="mm", comment="Distance from rear axis to each diagonal wrench flat")
+    NECK_R = scad.var("neck_r", 7.0000, unit="mm", comment="Rear neck radius")
+    NECK_L = scad.var("neck_l", 10.0000, unit="mm", comment="Rear neck length including its fillets")
+    END_CAP_R = scad.var("end_cap_r", 11.2000, unit="mm", comment="Rear end-cap radius before bevels")
+    END_CAP_L = scad.var("end_cap_l", 10.0000, unit="mm", comment="Rear end-cap length")
+    PILOT_R = scad.var("pilot_r", 21.0000, unit="mm", comment="Concentric front pilot radius")
+    PILOT_L = scad.var("pilot_l", 12.0000, unit="mm", comment="Concentric front pilot length")
+    ROD_R = scad.var("rod_r", 6.0000, unit="mm", comment="Output rod radius")
+    ROD_L = scad.var("rod_l", 39.0000, unit="mm", comment="Output rod length to the wrench section")
+    ROD_FLAT_R = scad.var("rod_flat_r", 5.7500, unit="mm", comment="Output wrench-section turning radius")
+    ROD_FLAT_L = scad.var("rod_flat_l", 6.0000, unit="mm", comment="Output wrench-section length")
+    ROD_FLAT_HALF = scad.var("rod_flat_half", 5.0000, unit="mm", comment="Half of the output wrench across-flats size")
+    TIP_NECK_R = scad.var("tip_neck_r", 3.8500, unit="mm", comment="Output tip neck and chamfered end radius")
+    TIP_NECK_L = scad.var("tip_neck_l", 2.6000, unit="mm", comment="Output tip neck length")
+    TIP_R = scad.var("tip_r", 5.0000, unit="mm", comment="Output tip major radius")
+    TIP_L = scad.var("tip_l", 9.4000, unit="mm", comment="Output tip length")
+    PORT_INSET = scad.var("port_inset", 21.0000, unit="mm", comment="Radial blind-port floor from the common axis")
+    PORT_R = scad.var("port_r", 5.7500, unit="mm", comment="Radial port bore radius")
+    PORT_RECESS_R = scad.var("port_recess_r", 12.5000, unit="mm", comment="Radial spotface radius")
+    PORT_RECESS_D = scad.var("port_recess_d", 0.5000, unit="mm", comment="Radial spotface depth")
+    FRONT_PORT_OFFSET = scad.var("front_port_offset", 18.0000, unit="mm", comment="Front port axis offset from the inner front-block face")
+    PLUG_R = scad.var("plug_r", 9.0000, unit="mm", comment="Radial plug radius")
+    PLUG_L = scad.var("plug_l", 3.0000, unit="mm", comment="Radial plug height above its spotface")
+    PLUG_AF = scad.var("plug_af", 6.0000, unit="mm", comment="Radial plug hex socket across flats")
+    PLUG_SOCKET_D = scad.var("plug_socket_d", 2.7000, unit="mm", comment="Radial plug hex socket depth")
+    PILOT_BOLT_OFFSET = scad.var("pilot_bolt_offset", 16.0000, unit="mm", comment="Cardinal pilot fastener offsets")
+    PILOT_BORE_R = scad.var("pilot_bore_r", 2.4600, unit="mm", comment="Pilot blind-hole radius")
+    PILOT_HEAD_R = scad.var("pilot_head_r", 4.2500, unit="mm", comment="Recessed pilot screw-head radius")
+    PILOT_RECESS_R = scad.var("pilot_recess_r", 4.5000, unit="mm", comment="Pilot screw counterbore radius")
+    PILOT_RECESS_D = scad.var("pilot_recess_d", 6.0000, unit="mm", comment="Pilot screw counterbore depth")
+    PILOT_HEAD_L = scad.var("pilot_head_l", 5.0000, unit="mm", comment="Pilot screw-head height")
+    PILOT_SOCKET_AF = scad.var("pilot_socket_af", 4.0000, unit="mm", comment="Pilot screw hex socket across flats")
+    PILOT_SOCKET_D = scad.var("pilot_socket_d", 2.5000, unit="mm", comment="Pilot screw socket depth")
+    PILOT_CHAMFER = scad.var("pilot_chamfer", 0.5400, unit="mm", comment="Pilot blind-hole mouth bevel")
+    TIP_END_CHAMFER = scad.var("tip_end_chamfer", 1.1500, unit="mm", comment="Output tip end bevel")
+    TIP_ROOT_CHAMFER = scad.var("tip_root_chamfer", 0.9200, unit="mm", comment="Output tip root bevel")
+    ROD_CHAMFER = scad.var("rod_chamfer", 0.2500, unit="mm", comment="Output wrench end bevel and shoulder radial bevel")
+    PORT_CHAMFER = scad.var("port_chamfer", 1.0500, unit="mm", comment="Open radial-port mouth bevel")
+    KNOB_END_CHAMFER = scad.var("knob_end_chamfer", 1.7500, unit="mm", comment="Rear wrench collar end radial bevel")
+    CAP_CHAMFER = scad.var("cap_chamfer", 0.2000, unit="mm", comment="Rear end-cap edge bevel")
+    REAR_ROOT_CHAMFER = scad.var("rear_root_chamfer", 1.5000, unit="mm", comment="Rear shaft root radial bevel")
+    NECK_FILLET = scad.var("neck_fillet", 0.5000, unit="mm", comment="Rear neck shoulder fillets")
+    SHOULDER_ANGLE = scad.var("shoulder_angle", 60.0000, unit="deg", comment="30-degree turned bevel measured from the radial face")
+    ROOT_ANGLE = scad.var("root_angle", 65.0000, unit="deg", comment="25-degree rear root bevel measured from the radial face")
+    return BARREL_L, BARREL_R, CAP_AF, CAP_CHAMFER, CAP_L, CAP_R, CAP_SOCKET_DEPTH, CORNER_R, CROSS_HALF, END_CAP_L, END_CAP_R, FRAME_W, FRONT_L, FRONT_PORT_OFFSET, KNOB_END_CHAMFER, KNOB_FLAT, KNOB_L, KNOB_R, MOUNT_DEPTH, MOUNT_R, NECK_FILLET, NECK_L, NECK_R, PILOT_BOLT_OFFSET, PILOT_BORE_R, PILOT_CHAMFER, PILOT_HEAD_L, PILOT_HEAD_R, PILOT_L, PILOT_R, PILOT_RECESS_D, PILOT_RECESS_R, PILOT_SOCKET_AF, PILOT_SOCKET_D, PLUG_AF, PLUG_L, PLUG_R, PLUG_SOCKET_D, PORT_CHAMFER, PORT_INSET, PORT_R, PORT_RECESS_D, PORT_RECESS_R, REAR_BOSS_L, REAR_BOSS_R, REAR_L, REAR_ROOT_CHAMFER, REAR_STEP_L, REAR_STEP_R, ROD_CHAMFER, ROD_FLAT_HALF, ROD_FLAT_L, ROD_FLAT_R, ROD_L, ROD_R, ROOT_ANGLE, SHOULDER_ANGLE, TIE_OFFSET, TIE_R, TIP_END_CHAMFER, TIP_L, TIP_NECK_L, TIP_NECK_R, TIP_R, TIP_ROOT_CHAMFER
+
+def _(rear_neck_fillets):
+    model = scad.Part(part_id="model", body=rear_neck_fillets)
+    return (model,)
+```
+
+Operation:
+```python
+def step(BARREL_L, CORNER_R, CROSS_HALF, FRAME_W, FRONT_L, before):
+    _tools = []
+    _end = BARREL_L + FRONT_L
+    _reach = FRAME_W / 2 - CROSS_HALF + 2.0
+    for _sy in (-1, 1):
+        for _sz in (-1, 1):
+            _y = _sy * (CROSS_HALF + _reach / 2)
+            _z = CROSS_HALF if _sz > 0 else -CROSS_HALF - _reach
+            _tools.append(scad.make_box_rsolid(width=CORNER_R + 2.0, height=_reach, depth=_reach, bottom_face_center=(_end - CORNER_R / 2 + 1.0, _y, _z)))
+    after = scad.cut_rsolid(before, _tools)
+    return (after,)
+```
+
+Image 1 shows `before`. Image 2 shows four candidate results A-D. Each image shows the part in three panels: two opposite isometric views (left: camera at +X,-Y,+Z; middle: camera at -X,+Y,-Z; Z up) and an X-ray wireframe from the left view's direction (visible edges solid, hidden edges dashed). All images in this question share the same scale and framing.
+Which candidate is `after`, the result of applying the operation to `before`?
+
+## Files
+
+- Image 1: `/workspace/inputs/image1.png`
+- Image 2: `/workspace/inputs/image2.png`
+
+## Answer
+
+Write a single letter (A, B, C or D) to `/workspace/answer.txt`.

@@ -1,0 +1,279 @@
+<title>YetBetterCAD Bench Poster</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+/* Layout: an A3 engineering drawing sheet. Zoned frame, ISO-style title block bottom right.
+   Read-from-1m hierarchy: big claims, one sentence per point, figures carry the tasks. */
+:root {
+  --paper: #f6f7f4;
+  --ink: #17202c;
+  --ink-2: #4d5866;
+  --rule: #c9d0d8;
+  --grid: #e5e8eb;
+  --dye: #2747a3;
+  --dye-soft: #e1e7f5;
+  --red: #d2382c;
+  --display: "Archivo Narrow", "Arial Narrow", "Helvetica Neue", sans-serif;
+  --body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", Menlo, monospace;
+  color-scheme: light;
+}
+@page { size: 297mm 420mm; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--paper); }
+body { color: var(--ink); font-family: var(--body); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+.sheet {
+  width: 297mm; height: 420mm; position: relative; overflow: hidden;
+  background:
+    linear-gradient(var(--grid) 0.15mm, transparent 0.15mm) 0 0 / 10mm 10mm,
+    linear-gradient(90deg, var(--grid) 0.15mm, transparent 0.15mm) 0 0 / 10mm 10mm,
+    var(--paper);
+}
+.frame { position: absolute; inset: 7mm; border: 0.5mm solid var(--ink); }
+.zones { position: absolute; display: flex; font: 500 6pt var(--mono); color: var(--ink-2); }
+.zones.top, .zones.bottom { left: 7mm; right: 7mm; height: 7mm; }
+.zones.top { top: 0; } .zones.bottom { bottom: 0; }
+.zones.left, .zones.right { top: 7mm; bottom: 7mm; width: 7mm; flex-direction: column; }
+.zones.left { left: 0; } .zones.right { right: 0; }
+.zones span { flex: 1; display: grid; place-items: center; position: relative; }
+.zones.top span + span::before, .zones.bottom span + span::before { content: ""; position: absolute; left: 0; width: 0.3mm; background: var(--ink); height: 2mm; }
+.zones.top span + span::before { bottom: 0; } .zones.bottom span + span::before { top: 0; }
+.zones.left span + span::before, .zones.right span + span::before { content: ""; position: absolute; top: 0; height: 0.3mm; background: var(--ink); width: 2mm; }
+.zones.left span + span::before { right: 0; } .zones.right span + span::before { left: 0; }
+
+.content {
+  position: absolute; inset: 12mm;
+  display: grid; grid-template-columns: repeat(6, 1fr); column-gap: 6mm; row-gap: 5mm;
+  align-content: start;
+}
+.span-6 { grid-column: span 6; } .span-4 { grid-column: span 4; } .span-3 { grid-column: span 3; } .span-2 { grid-column: span 2; }
+
+/* type scale (pt): 64 / 20 / 15 / 10.5 / 8.5 / 7 */
+h1 { font: 700 64pt/0.88 var(--display); margin: 0; letter-spacing: -0.01em; }
+h1 .tag { color: var(--dye); }
+.lede { font: 400 13pt/1.35 var(--body); margin: 0; max-width: 165mm; text-wrap: balance; }
+.eyebrow { font: 500 8pt var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dye); }
+h2 { font: 700 20pt/1.05 var(--display); margin: 0; display: flex; align-items: baseline; gap: 3mm; text-wrap: balance; }
+h2 .n { font: 500 8pt var(--mono); color: var(--paper); background: var(--ink); padding: 0.7mm 1.6mm; letter-spacing: 0.06em; position: relative; top: -1.2mm; }
+h3 { font: 700 15pt/1.05 var(--display); margin: 0; }
+p, li { font-size: 10.5pt; line-height: 1.38; margin: 0; }
+.small { font-size: 8.5pt; line-height: 1.35; color: var(--ink-2); }
+b, strong { font-weight: 600; }
+.dye { color: var(--dye); } .red { color: var(--red); }
+
+.block { display: flex; flex-direction: column; gap: 2.8mm; min-width: 0; }
+.rule-top { border-top: 0.6mm solid var(--ink); padding-top: 3mm; }
+
+/* header */
+header { display: flex; flex-direction: column; gap: 3mm; padding-bottom: 4mm; border-bottom: 0.6mm solid var(--ink); }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); border: 0.4mm solid var(--ink); margin-top: 1mm; }
+.stat { padding: 2.6mm 4mm; display: flex; align-items: baseline; gap: 3mm; }
+.stat + .stat { border-left: 0.3mm solid var(--ink); }
+.stat .num { font: 700 30pt/1 var(--display); color: var(--dye); font-variant-numeric: tabular-nums; }
+.stat .lab { font-size: 10pt; line-height: 1.25; }
+
+/* model list */
+.models { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1.6mm; }
+.models li { display: grid; grid-template-columns: 38mm 1fr; gap: 3mm; padding-bottom: 1.6mm; border-bottom: 0.2mm dashed var(--rule); }
+.models li:last-child { border-bottom: 0; }
+.models .m { font: 700 11.5pt/1.25 var(--display); }
+
+/* bar charts */
+.chart-title { font: 600 10pt var(--body); }
+.bars { display: flex; flex-direction: column; gap: 1.6mm; }
+.bar { display: grid; grid-template-columns: 33mm 1fr 15mm; align-items: center; gap: 2.5mm; font-size: 9.5pt; }
+.bar .track { height: 4.4mm; background: var(--grid); position: relative; }
+.bar .fill { position: absolute; inset: 0 auto 0 0; background: var(--ink); }
+.bar .fill.dye { background: var(--dye); }
+.bar .fill.hatch { background: repeating-linear-gradient(45deg, var(--ink) 0 0.6mm, var(--paper) 0.6mm 1.3mm); border: 0.25mm solid var(--ink); }
+.bar .val { font: 500 9.5pt var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
+.bar.ours span:first-child { font-weight: 600; color: var(--dye); }
+
+/* tasks */
+.task { display: flex; flex-direction: column; gap: 2.6mm; min-width: 0; }
+.task .head { display: flex; align-items: baseline; gap: 3mm; border-bottom: 0.6mm solid var(--ink); padding-bottom: 1.4mm; }
+.task .tag { font: 700 10pt var(--mono); color: var(--paper); background: var(--dye); padding: 0.6mm 2mm; }
+.task .why { font-size: 10.5pt; line-height: 1.35; }
+.fig { display: flex; gap: 1.5mm; }
+.fig figure { margin: 0; flex: 1; min-width: 0; border: 0.25mm solid var(--rule); background: #fff; position: relative; }
+.fig img { display: block; width: 100%; height: auto; }
+.fig.t1 img { height: 33mm; object-fit: contain; padding: 5mm 1.5mm 1.5mm; }
+.fig figcaption { position: absolute; left: 1.5mm; top: 1.2mm; font: 500 7pt var(--mono); color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.06em; }
+ul.pts { margin: 0; padding-left: 4.5mm; display: flex; flex-direction: column; gap: 1.2mm; }
+.keynum { font: 700 16pt/1 var(--display); color: var(--dye); }
+
+.t3 { display: grid; grid-template-columns: 70mm 1fr; gap: 5mm; align-items: start; }
+pre.listing { margin: 0; font: 400 7.6pt/1.4 var(--mono); background: var(--ink); color: #e9edf3; padding: 2.6mm 3mm; white-space: pre; overflow: hidden; }
+pre.listing .hl { color: #ffd479; }
+.optfig { position: relative; border: 0.25mm solid var(--rule); background: #fff; }
+.optfig img { display: block; width: 100%; }
+.optfig .ans { position: absolute; left: 0; top: 0; width: 50%; height: 50%; outline: 0.9mm solid var(--dye); outline-offset: -0.9mm; }
+.legend { display: flex; flex-wrap: wrap; gap: 1.5mm 4mm; font-size: 9pt; }
+.legend b { color: var(--dye); font-family: var(--mono); font-weight: 500; }
+
+/* comparison */
+table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+th, td { text-align: left; vertical-align: top; padding: 1.6mm 2mm; border-bottom: 0.25mm solid var(--rule); line-height: 1.3; }
+thead th { font: 700 11.5pt var(--display); border-bottom: 0.6mm solid var(--ink); }
+thead th.ours { color: var(--dye); }
+td.ours { background: var(--dye-soft); font-weight: 500; }
+tbody th { font: 500 7.5pt var(--mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-2); width: 29mm; white-space: nowrap; }
+
+/* title block + sources */
+.titleblock { display: grid; grid-template-columns: repeat(4, 1fr); border: 0.5mm solid var(--ink); font-family: var(--mono); }
+.titleblock > div { border-right: 0.2mm solid var(--ink); border-bottom: 0.2mm solid var(--ink); padding: 1mm 1.8mm; min-width: 0; }
+.titleblock .k { font-size: 5.6pt; color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.08em; display: block; }
+.titleblock .v { font-size: 8pt; font-weight: 500; }
+.titleblock .name { grid-column: span 4; border-right: 0; }
+.titleblock .name .v { font: 700 13pt var(--display); }
+.titleblock .r { border-right: 0; }
+.titleblock > div:not(.name) { border-bottom: 0; }
+.sources ol { margin: 0; padding-left: 4mm; columns: 2; column-gap: 4mm; }
+.sources li { font-size: 6.3pt; line-height: 1.35; color: var(--ink-2); break-inside: avoid; }
+sup.ref { font: 500 6.5pt var(--mono); color: var(--dye); }
+</style>
+
+<div class="sheet">
+  <div class="zones top"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div>
+  <div class="zones bottom"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div>
+  <div class="zones left"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span></div>
+  <div class="zones right"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span></div>
+  <div class="frame"></div>
+
+  <div class="content">
+
+    <header class="span-6">
+      <span class="eyebrow">Benchmark · AI for CAD · industrial hard-surface parts</span>
+      <h1>YetBetterCAD<span class="tag"> Bench</span></h1>
+      <p class="lede">Do models have geometric intuition? We test whether they can turn a real part into CAD, and whether they can read CAD code and see the shape.</p>
+      <div class="stats">
+        <div class="stat"><span class="num">100</span><span class="lab">real industrial parts,<br>136–5,885 faces</span></div>
+        <div class="stat"><span class="num">16×</span><span class="lab">more faces than<br>BenchCAD parts</span></div>
+        <div class="stat"><span class="num">3</span><span class="lab">tasks: scan, views,<br>operation intuition</span></div>
+      </div>
+    </header>
+
+    <!-- 01 -->
+    <section class="block span-3">
+      <h2><span class="n">01</span>Every lab now ships code for 3D</h2>
+      <ul class="models">
+        <li><span class="m">GPT-6 / 6.2 Astra</span><p>95.9% on BenchCAD (self-reported)<sup class="ref">1,2</sup></p></li>
+        <li><span class="m">Claude Opus 5.5</span><p>0.962 on BenchCAD; CAD → MuJoCo builds<sup class="ref">3,4</sup></p></li>
+        <li><span class="m">Gemini 4 Carbon, Neon</span><p>3D and physics demos; Neon tops a 3D coding eval<sup class="ref">5,6</sup></p></li>
+        <li><span class="m">GPT-6.1 Soul, Terra</span><p>3D assets with driving physics<sup class="ref">7</sup></p></li>
+      </ul>
+      <p>They write CadQuery or Blender code and let a kernel run it. We need to know if the geometry is right.</p>
+    </section>
+
+    <!-- 02 -->
+    <section class="block span-3">
+      <h2><span class="n">02</span>Existing benchmarks are too easy</h2>
+      <span class="chart-title">BenchCAD 1.0, image → code (IoU)</span>
+      <div class="bars" role="img" aria-label="BenchCAD 1.0 scores: Sonnet 5.5 0.963, Opus 5.5 0.962, GPT-6 Astra 0.959">
+        <div class="bar"><span>Claude Sonnet 5.5</span><span class="track"><span class="fill" style="width:96.3%"></span></span><span class="val">0.963</span></div>
+        <div class="bar"><span>Claude Opus 5.5</span><span class="track"><span class="fill" style="width:96.2%"></span></span><span class="val">0.962</span></div>
+        <div class="bar"><span>GPT-6 Astra*</span><span class="track"><span class="fill hatch" style="width:95.9%"></span></span><span class="val">0.959</span></div>
+      </div>
+      <span class="chart-title">Median faces per part</span>
+      <div class="bars" role="img" aria-label="Median faces: BenchCAD 23, ABC 39.5, ours 369.5">
+        <div class="bar"><span>BenchCAD</span><span class="track"><span class="fill" style="width:6.2%"></span></span><span class="val">23</span></div>
+        <div class="bar"><span>ABC</span><span class="track"><span class="fill" style="width:10.7%"></span></span><span class="val">39.5</span></div>
+        <div class="bar ours"><span>Ours</span><span class="track"><span class="fill dye" style="width:100%"></span></span><span class="val">369.5</span></div>
+      </div>
+      <p class="small">* self-reported. Face counts measured by us on a 400-part sample, 100 per source.</p>
+    </section>
+
+    <!-- TASK 1 -->
+    <section class="task span-3">
+      <div class="head"><span class="tag">T1</span><h3>Scan → STEP</h3></div>
+      <p class="why">Paid, everyday work: Design X Pro costs <b>$7,280 / year</b>.<sup class="ref">8</sup></p>
+      <div class="fig t1">
+        <figure><img src="img/t1_ref.png" alt="Reference part"><figcaption>Part</figcaption></figure>
+        <figure><img src="img/t1_cloud.png" alt="Simulated scan"><figcaption>Our scan</figcaption></figure>
+        <figure><img src="img/t1_holes.png" alt="Never-scanned surface in red"><figcaption>Holes <span class="red">■</span></figcaption></figure>
+      </div>
+      <ul class="pts">
+        <li>Ray-traced turntable scan, 96 views, part flipped once</li>
+        <li>Holes come from occlusion, like a real scanner</li>
+      </ul>
+      <p><span class="keynum">80%</span>&nbsp; median surface coverage</p>
+    </section>
+
+    <!-- TASK 2 -->
+    <section class="task span-3">
+      <div class="head"><span class="tag">T2</span><h3>Views → STEP</h3></div>
+      <p class="why">The everyday form of 3D grounding: recover a part from its drawings.</p>
+      <div class="fig" style="gap:4mm; align-items:flex-start">
+        <figure style="flex:0 0 62mm"><img src="img/t2_4view.png" alt="Four-view sheet of a pipe fitting"></figure>
+        <ul class="pts" style="flex:1">
+          <li>Front, right, top at one scale, plus isometric</li>
+          <li>Lines are true CAD edges</li>
+          <li>Scored by IoU and Chamfer, <b>absolute size counts</b></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- TASK 3 -->
+    <section class="task span-6">
+      <div class="head"><span class="tag">T3</span><h3>Operation intuition: read the code, see the shape</h3></div>
+      <p class="why">T1 and T2 go from geometry to code. T3 goes back: given one modeling step, which result is right? Given two shapes, which step joins them?</p>
+      <div class="t3">
+        <div class="block" style="gap:2mm">
+          <div class="fig"><figure><img src="img/t3_before.png" alt="Part before the operation"><figcaption>Before</figcaption></figure></div>
+<pre class="listing">after = scad.<span class="hl">cut_rsolid</span>(
+    before,
+    section(points=cavity,
+            origin=(0, WALL, 0),
+            direction=<span class="hl">(0, -1, 0)</span>,
+            distance=WALL - FRONT + END))</pre>
+          <ul class="pts">
+            <li>Wrong options are the real program with <b>one edit, actually executed</b></li>
+            <li>X-ray panel reveals hidden pockets</li>
+          </ul>
+        </div>
+        <div class="block" style="gap:2mm">
+          <div class="optfig"><img src="img/t3_options.png" alt="Four candidate results A to D"><span class="ans"></span></div>
+          <div class="legend"><span><b>A</b> correct</span><span><b>B</b> wrong parameter</span><span><b>C</b> cut → union</span><span><b>D</b> flipped direction</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- COMPARISON -->
+    <section class="block span-4 rule-top">
+      <h2><span class="n">03</span>What is new</h2>
+      <table>
+        <thead><tr><th></th><th>BenchCAD 1.0</th><th>BenchCAD 2.0<sup class="ref">9</sup></th><th class="ours">Ours</th></tr></thead>
+        <tbody>
+          <tr><th>Parts</th><td>Parametric families</td><td>Drawings, assemblies, PCBs</td><td class="ours">Real complex parts</td></tr>
+          <tr><th>Input</th><td>Clean renders</td><td>Drawings, clean renders</td><td class="ours">Noisy, occluded scans</td></tr>
+          <tr><th>Code → shape</th><td>Code QA</td><td>Not tested</td><td class="ours">Per-operation, both ways</td></tr>
+          <tr><th>Size</th><td>Voxel IoU</td><td>Not charged for parts</td><td class="ours">Absolute size counts</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="block span-2 rule-top">
+      <div class="titleblock">
+        <div class="name"><span class="k">Title</span><span class="v">YetBetterCAD Bench</span></div>
+        <div><span class="k">Sheet</span><span class="v">A3</span></div>
+        <div><span class="k">Scale</span><span class="v">1:1</span></div>
+        <div><span class="k">Units</span><span class="v">mm</span></div>
+        <div class="r"><span class="k">Date</span><span class="v">2026-11</span></div>
+      </div>
+      <div class="sources">
+        <ol>
+          <li>3Druck, GPT-6 Astra for 3D printing</li>
+          <li>OpenAI, Introducing GPT-6.2 Astra</li>
+          <li>BenchCAD, arXiv 2605.10865</li>
+          <li>F. Dou, Awesome AI for 3D modeling</li>
+          <li>Google, Gemini 4 Carbon</li>
+          <li>Meshy, Gemini 4 3D benchmark</li>
+          <li>MindStudio, Opus 5.5 vs GPT-6.1</li>
+          <li>Rev1Tech, Design X price book 2026</li>
+          <li>BenchCAD 2.0 blog and repo</li>
+        </ol>
+      </div>
+    </section>
+
+  </div>
+</div>
