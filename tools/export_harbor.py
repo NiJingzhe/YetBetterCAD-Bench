@@ -115,7 +115,7 @@ def gz(src, dst):
 def cad_task(out, name, ref_step, inputs, instruction, category, tags, difficulty):
     d = out / name
     write(d / "task.toml", task_toml(category, tags, difficulty, "/workspace/answer.step",
-                                     3600, 900, 2, 4096))
+                                     3600, 900, 4, 8192))
     write(d / "instruction.md", instruction)
     write(d / "environment" / "Dockerfile", CAD_DOCKERFILE)
     for src, dst in inputs:
@@ -160,7 +160,7 @@ Python 3 with CadQuery 2.8 (OpenCASCADE), NumPy and SciPy are installed.
 
 ## Scoring
 
-Volume IoU between your solid and the reference part, computed in place (no re-alignment).
+`reward = IoU^4 x (0.5 + 0.5 x topology)`. IoU is the voxel volume IoU between your solid and the reference, computed in place (no re-alignment). Topology compares the B-rep structure (face, edge, vertex and solid counts and the mix of surface types), so a bounding box scores close to 0.
 """
 
 T2_TEXT = """# Views to CAD
@@ -192,7 +192,7 @@ Python 3 with CadQuery 2.8 (OpenCASCADE), NumPy and SciPy are installed.
 
 ## Scoring
 
-Volume IoU between your solid and the reference part, computed in place (no re-alignment).
+`reward = IoU^4 x (0.5 + 0.5 x topology)`. IoU is the voxel volume IoU between your solid and the reference, computed in place (no re-alignment). Topology compares the B-rep structure (face, edge, vertex and solid counts and the mix of surface types), so a bounding box scores close to 0.
 """
 
 

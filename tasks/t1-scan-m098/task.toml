@@ -16,5 +16,5 @@ timeout_sec = 3600.0
 
 [environment]
 build_timeout_sec = 1800.0
-cpus = 2
-memory_mb = 4096
+cpus = 4
+memory_mb = 8192

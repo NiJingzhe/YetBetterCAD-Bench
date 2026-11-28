@@ -22,14 +22,14 @@ harbor run --repo NiJingzhe/YetBetterCAD-Bench -i "t3-*" -a claude-code -m anthr
 harbor run -p tasks -a oracle -n 8                                                                     # check every task is solvable
 ```
 
-Report each family separately: T1 and T2 rewards are volume IoU in [0, 1], T3 rewards are 1 or 0. `harbor view jobs` opens the results viewer.
+Report each family separately: T1 and T2 rewards are in [0, 1] (see Scoring), T3 rewards are 1 or 0. `harbor view jobs` opens the results viewer.
 
 ## Tasks
 
 | Family | Tasks | Agent gets | Agent writes | Reward |
 | --- | --- | --- | --- | --- |
-| `t1-scan-*` | 50 | simulated turntable scan, `scan.ply` | `/workspace/answer.step` | volume IoU |
-| `t2-views-*` | 50 | four-view sheet `views.png` and the bounding box | `/workspace/answer.step` | volume IoU |
+| `t1-scan-*` | 50 | simulated turntable scan, `scan.ply` | `/workspace/answer.step` | IoU⁴ × topology |
+| `t2-views-*` | 50 | four-view sheet `views.png` and the bounding box | `/workspace/answer.step` | IoU⁴ × topology |
 | `t3-fwd-*` | 86 | part before one operation + the operation's code, 4 candidate results | letter in `/workspace/answer.txt` | 1 / 0 |
 | `t3-inv-*` | 86 | part before and after one operation, 4 candidate code snippets | letter in `/workspace/answer.txt` | 1 / 0 |
 
@@ -45,7 +45,17 @@ Report each family separately: T1 and T2 rewards are volume IoU in [0, 1], T3 re
 
 ### Scoring T1 and T2
 
-`tests/grade.py` loads the answer and the reference with OpenCASCADE and computes volume IoU with an exact boolean intersection, in place: there is no re-alignment, so position, orientation and absolute size all count. If the boolean fails or runs longer than 120 s, it falls back to Monte-Carlo point classification. `metrics.json` in the verifier logs also records Chamfer distance over the bounding-box diagonal, bounding-box error and volume error. A missing or unreadable answer scores 0.
+`tests/grade.py` scores each answer as
+
+```
+reward = IoU^4 × (0.5 + 0.5 × topology)
+```
+
+- **IoU** is volume IoU on voxels (256 along the longest side of the two shapes' joint bounding box), compared in place: no re-alignment, so position, orientation and absolute size all count. Each solid is tessellated and voxelised by ray parity along X, Y and Z with a per-voxel majority vote; assemblies are voxelised solid by solid and combined, so touching solids do not cancel. No B-rep booleans are involved, so non-manifold or coincident geometry cannot break grading. Jobs (shape × solid × axis) run on a process pool; a task grades in 2–20 s. Accuracy: a 10 mm cube shifted by 2 mm scores 0.664 (analytic 0.667).
+- **IoU⁴** makes the last few percent count: IoU 0.9 gives 0.66, IoU 0.95 gives 0.81.
+- **Topology** in [0, 1] compares B-rep structure: face, edge, vertex and solid counts (similarity √(min/max), lenient to one-vs-two-face cylinders) and the mix of surface types (plane, cylinder, cone, sphere, torus, freeform). An answer that is just the bounding box scores 0.000–0.043 on the parts we tried.
+
+`metrics.json` in the verifier logs records IoU, the topology breakdown for both shapes, Chamfer distance over the bounding-box diagonal, bounding-box error and volume error. A missing or unreadable answer scores 0.
 
 Verification runs in a separate sandbox. The agent image never contains the reference; the answer file reaches the verifier as a Harbor artifact.
 

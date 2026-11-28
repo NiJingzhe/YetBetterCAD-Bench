@@ -25,4 +25,4 @@ Python 3 with CadQuery 2.8 (OpenCASCADE), NumPy and SciPy are installed.
 
 ## Scoring
 
-Volume IoU between your solid and the reference part, computed in place (no re-alignment).
+`reward = IoU^4 x (0.5 + 0.5 x topology)`. IoU is the voxel volume IoU between your solid and the reference, computed in place (no re-alignment). Topology compares the B-rep structure (face, edge, vertex and solid counts and the mix of surface types), so a bounding box scores close to 0.
