@@ -35,14 +35,14 @@ def _(corner_pads):
     return (model,)
 ```
 
-Image 1 shows `before`, image 2 shows `after`. Each image shows the part in three panels: two opposite isometric views (left: camera at +X,-Y,+Z; middle: camera at -X,+Y,-Z; Z up) and an X-ray wireframe from the left view's direction (visible edges solid, hidden edges dashed). All images in this question share the same scale and framing.
+Image 1 shows `before`, image 2 shows `after`. Each image shows the part in four panels: two opposite isometric views (camera at +X,-Y,+Z, then at -X,+Y,-Z; Z up), an X-ray wireframe from the first view's direction (visible edges solid, hidden edges dashed), and a DETAIL panel that zooms on the orange box drawn in one of the views. All images in this question share the same scale, framing and zoom box.
 
 Which operation turns `before` into `after`?
 
 Option A:
 ```python
 def step(HEIGHT, LENGTH, TAB_REACH, TAB_TIP, TAB_WIDTH, before):
-    _plane = {'origin': (-TAB_WIDTH / 2, -LENGTH / 2, HEIGHT - TAB_REACH - TAB_TIP), 'x_axis': (0.0, -1.0, 0.0), 'y_axis': (0.0, 0.0, -1.0)}
+    _plane = {'origin': (-TAB_WIDTH / 2, -LENGTH / 2, HEIGHT - TAB_REACH - TAB_TIP), 'x_axis': (0.0, -1.0, 0.0), 'y_axis': (0.0, 0.0, 1.0)}
     _s = scad.make_sketch_rsketch(name='rear_tab', plane=_plane)
     for _pid, _u, _v in (('p0', 0.0, 0.0), ('p1', TAB_REACH, TAB_REACH), ('p2', TAB_REACH, TAB_REACH + TAB_TIP), ('p3', 0.0, TAB_REACH + TAB_TIP)):
         _s = scad.add_point_rsketch(sketch=_s, point_id=_pid, x=_u, y=_v)
@@ -56,7 +56,7 @@ def step(HEIGHT, LENGTH, TAB_REACH, TAB_TIP, TAB_WIDTH, before):
     _s = scad.constrain_distance_y_rsketch(sketch=_s, a='p0', b='p1', value=TAB_REACH)
     _s = scad.constrain_length_rsketch(sketch=_s, line='tip', value=TAB_TIP)
     _face = scad.make_face_from_sketch_rface(sketch=_s, profile='slope', require_fully_constrained=True)
-    _tab = scad.extrude_rsolid(profile=_face, direction=(1.0, 0.0, 0.0), distance=TAB_WIDTH)
+    _tab = scad.extrude_rsolid(profile=_face, direction=(-1.0, 0.0, 0.0), distance=TAB_WIDTH)
     after = scad.union_rsolid(before, _tab)
     return (after,)
 ```
@@ -64,7 +64,7 @@ def step(HEIGHT, LENGTH, TAB_REACH, TAB_TIP, TAB_WIDTH, before):
 Option B:
 ```python
 def step(HEIGHT, LENGTH, TAB_REACH, TAB_TIP, TAB_WIDTH, before):
-    _plane = {'origin': (-TAB_WIDTH / 2, -LENGTH / 2, HEIGHT - TAB_REACH - TAB_TIP), 'x_axis': (0.0, -1.0, 0.0), 'y_axis': (0.0, 0.0, 1.0)}
+    _plane = {'origin': (-TAB_WIDTH / 2, -LENGTH / 2, HEIGHT - TAB_REACH - TAB_TIP), 'x_axis': (0.0, -1.0, 0.0), 'y_axis': (0.0, 0.0, -1.0)}
     _s = scad.make_sketch_rsketch(name='rear_tab', plane=_plane)
     for _pid, _u, _v in (('p0', 0.0, 0.0), ('p1', TAB_REACH, TAB_REACH), ('p2', TAB_REACH, TAB_REACH + TAB_TIP), ('p3', 0.0, TAB_REACH + TAB_TIP)):
         _s = scad.add_point_rsketch(sketch=_s, point_id=_pid, x=_u, y=_v)
@@ -101,13 +101,13 @@ def step(HEIGHT, LENGTH, TAB_REACH, TAB_TIP, TAB_WIDTH, before):
     _s = scad.constrain_length_rsketch(sketch=_s, line='tip', value=TAB_TIP)
     _face = scad.make_face_from_sketch_rface(sketch=_s, profile='slope', require_fully_constrained=True)
     _tab = scad.extrude_rsolid(profile=_face, direction=(1.0, 0.0, 0.0), distance=TAB_WIDTH)
-    after = scad.cut_rsolid(before, _tab)
+    after = scad.union_rsolid(before, _tab)
     return (after,)
 ```
 
 Option D:
 ```python
-def step(HEIGHT, LENGTH, TAB_REACH, TAB_TIP, TAB_WIDTH, VENT_PITCH, before):
+def step(HEIGHT, LENGTH, TAB_REACH, TAB_TIP, TAB_WIDTH, before):
     _plane = {'origin': (-TAB_WIDTH / 2, -LENGTH / 2, HEIGHT - TAB_REACH - TAB_TIP), 'x_axis': (0.0, -1.0, 0.0), 'y_axis': (0.0, 0.0, 1.0)}
     _s = scad.make_sketch_rsketch(name='rear_tab', plane=_plane)
     for _pid, _u, _v in (('p0', 0.0, 0.0), ('p1', TAB_REACH, TAB_REACH), ('p2', TAB_REACH, TAB_REACH + TAB_TIP), ('p3', 0.0, TAB_REACH + TAB_TIP)):
@@ -119,11 +119,11 @@ def step(HEIGHT, LENGTH, TAB_REACH, TAB_TIP, TAB_WIDTH, VENT_PITCH, before):
     _s = scad.constrain_vertical_rsketch(sketch=_s, line='root')
     _s = scad.constrain_horizontal_rsketch(sketch=_s, line='top')
     _s = scad.constrain_distance_x_rsketch(sketch=_s, a='p0', b='p1', value=TAB_REACH)
-    _s = scad.constrain_distance_y_rsketch(sketch=_s, a='p0', b='p1', value=VENT_PITCH)
+    _s = scad.constrain_distance_y_rsketch(sketch=_s, a='p0', b='p1', value=TAB_REACH)
     _s = scad.constrain_length_rsketch(sketch=_s, line='tip', value=TAB_TIP)
     _face = scad.make_face_from_sketch_rface(sketch=_s, profile='slope', require_fully_constrained=True)
     _tab = scad.extrude_rsolid(profile=_face, direction=(1.0, 0.0, 0.0), distance=TAB_WIDTH)
-    after = scad.union_rsolid(before, _tab)
+    after = scad.cut_rsolid(before, _tab)
     return (after,)
 ```
 

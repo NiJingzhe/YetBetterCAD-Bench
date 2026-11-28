@@ -60,7 +60,7 @@ def polygon_face(name, points, plane):
     return scad.make_face_from_sketch_rface(sketch=_s, profile="e0", require_fully_constrained=True)
 ```
 
-Image 1 shows `before`, image 2 shows `after`. Each image shows the part in three panels: two opposite isometric views (left: camera at +X,-Y,+Z; middle: camera at -X,+Y,-Z; Z up) and an X-ray wireframe from the left view's direction (visible edges solid, hidden edges dashed). All images in this question share the same scale and framing.
+Image 1 shows `before`, image 2 shows `after`. Each image shows the part in four panels: two opposite isometric views (camera at +X,-Y,+Z, then at -X,+Y,-Z; Z up), an X-ray wireframe from the first view's direction (visible edges solid, hidden edges dashed), and a DETAIL panel that zooms on the orange box drawn in one of the views. All images in this question share the same scale, framing and zoom box.
 
 Which operation turns `before` into `after`?
 
@@ -69,14 +69,14 @@ Option A:
 def step(FLANGE_D, FLANGE_Z, PLATE_R, WALL_T, before):
     _f = polygon_face(name='return_flange', points=[(-PLATE_R, -FLANGE_D), (PLATE_R, -FLANGE_D), (PLATE_R, 0.0), (-PLATE_R, 0.0)], plane={'origin': (0.0, 0.0, -FLANGE_Z - WALL_T), 'x_axis': (1.0, 0.0, 0.0), 'y_axis': (0.0, 1.0, 0.0)})
     _tool = scad.extrude_rsolid(profile=_f, direction=(0.0, 0.0, 1.0), distance=WALL_T)
-    after = scad.union_rsolid(before, _tool)
+    after = scad.cut_rsolid(before, _tool)
     return (after,)
 ```
 
 Option B:
 ```python
 def step(FLANGE_D, FLANGE_Z, PLATE_R, WALL_T, before):
-    _f = polygon_face(name='return_flange', points=[(-PLATE_R, -FLANGE_D), (PLATE_R, -FLANGE_D), (PLATE_R, 0.0), (-PLATE_R, 0.0)], plane={'origin': (0.0, 0.0, -FLANGE_Z - WALL_T), 'x_axis': (1.0, 0.0, 0.0), 'y_axis': (0.0, -1.0, 0.0)})
+    _f = polygon_face(name='return_flange', points=[(-PLATE_R, -FLANGE_D), (PLATE_R, -FLANGE_D), (PLATE_R, 0.0), (-PLATE_R, 0.0)], plane={'origin': (0.0, 0.0, -FLANGE_Z - WALL_T), 'x_axis': (1.0, 0.0, 0.0), 'y_axis': (0.0, 1.0, 0.0)})
     _tool = scad.extrude_rsolid(profile=_f, direction=(0.0, 0.0, 1.0), distance=WALL_T)
     after = scad.union_rsolid(before, _tool)
     return (after,)
@@ -85,7 +85,7 @@ def step(FLANGE_D, FLANGE_Z, PLATE_R, WALL_T, before):
 Option C:
 ```python
 def step(FLANGE_D, FLANGE_Z, PLATE_R, WALL_T, before):
-    _f = polygon_face(name='return_flange', points=[(-PLATE_R, -FLANGE_Z), (PLATE_R, -FLANGE_D), (PLATE_R, 0.0), (-PLATE_R, 0.0)], plane={'origin': (0.0, 0.0, -FLANGE_Z - WALL_T), 'x_axis': (1.0, 0.0, 0.0), 'y_axis': (0.0, 1.0, 0.0)})
+    _f = polygon_face(name='return_flange', points=[(-PLATE_R, -FLANGE_D), (PLATE_R, -FLANGE_D), (PLATE_R, 0.0), (-PLATE_R, 0.0)], plane={'origin': (0.0, 0.0, -FLANGE_Z - WALL_T), 'x_axis': (1.0, 0.0, 0.0), 'y_axis': (0.0, -1.0, 0.0)})
     _tool = scad.extrude_rsolid(profile=_f, direction=(0.0, 0.0, 1.0), distance=WALL_T)
     after = scad.union_rsolid(before, _tool)
     return (after,)
@@ -94,9 +94,9 @@ def step(FLANGE_D, FLANGE_Z, PLATE_R, WALL_T, before):
 Option D:
 ```python
 def step(FLANGE_D, FLANGE_Z, PLATE_R, WALL_T, before):
-    _f = polygon_face(name='return_flange', points=[(-PLATE_R, -FLANGE_D), (PLATE_R, -FLANGE_D), (PLATE_R, 0.0), (-PLATE_R, 0.0)], plane={'origin': (0.0, 0.0, -FLANGE_Z - WALL_T), 'x_axis': (1.0, 0.0, 0.0), 'y_axis': (0.0, 1.0, 0.0)})
+    _f = polygon_face(name='return_flange', points=[(-PLATE_R, -FLANGE_Z), (PLATE_R, -FLANGE_D), (PLATE_R, 0.0), (-PLATE_R, 0.0)], plane={'origin': (0.0, 0.0, -FLANGE_Z - WALL_T), 'x_axis': (1.0, 0.0, 0.0), 'y_axis': (0.0, 1.0, 0.0)})
     _tool = scad.extrude_rsolid(profile=_f, direction=(0.0, 0.0, 1.0), distance=WALL_T)
-    after = scad.cut_rsolid(before, _tool)
+    after = scad.union_rsolid(before, _tool)
     return (after,)
 ```
 

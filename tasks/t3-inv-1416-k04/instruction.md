@@ -103,7 +103,7 @@ def orthogonal_face(name, plane, points):
     return scad.make_face_from_sketch_rface(sketch=_s, profile="e0", require_fully_constrained=True)
 ```
 
-Image 1 shows `before`, image 2 shows `after`. Each image shows the part in three panels: two opposite isometric views (left: camera at +X,-Y,+Z; middle: camera at -X,+Y,-Z; Z up) and an X-ray wireframe from the left view's direction (visible edges solid, hidden edges dashed). All images in this question share the same scale and framing.
+Image 1 shows `before`, image 2 shows `after`. Each image shows the part in four panels: two opposite isometric views (camera at +X,-Y,+Z, then at -X,+Y,-Z; Z up), an X-ray wireframe from the first view's direction (visible edges solid, hidden edges dashed), and a DETAIL panel that zooms on the orange box drawn in one of the views. All images in this question share the same scale, framing and zoom box.
 
 Which operation turns `before` into `after`?
 
@@ -112,7 +112,7 @@ Option A:
 def step(BARREL_L, FRAME_W, FRONT_L, before):
     _h = FRAME_W / 2
     _f = orthogonal_face(name='front_block', plane={'origin': (BARREL_L, 0.0, 0.0), 'x_axis': (0.0, 1.0, 0.0), 'y_axis': (0.0, 0.0, 1.0)}, points=((-_h, -_h), (_h, -_h), (_h, _h), (-_h, _h)))
-    _c = scad.extrude_rsolid(profile=_f, direction=(-1.0, 0.0, 0.0), distance=FRONT_L)
+    _c = scad.extrude_rsolid(profile=_f, direction=(1.0, 0.0, 0.0), distance=FRONT_L)
     after = scad.union_rsolid(before, _c)
     return (after,)
 ```
@@ -129,8 +129,8 @@ def step(BARREL_L, FRAME_W, FRONT_L, before):
 
 Option C:
 ```python
-def step(BARREL_L, FRAME_W, FRONT_L, before):
-    _h = FRAME_W / 2
+def step(BARREL_L, FRONT_L, SHOULDER_ANGLE, before):
+    _h = SHOULDER_ANGLE / 2
     _f = orthogonal_face(name='front_block', plane={'origin': (BARREL_L, 0.0, 0.0), 'x_axis': (0.0, 1.0, 0.0), 'y_axis': (0.0, 0.0, 1.0)}, points=((-_h, -_h), (_h, -_h), (_h, _h), (-_h, _h)))
     _c = scad.extrude_rsolid(profile=_f, direction=(1.0, 0.0, 0.0), distance=FRONT_L)
     after = scad.union_rsolid(before, _c)
@@ -139,10 +139,10 @@ def step(BARREL_L, FRAME_W, FRONT_L, before):
 
 Option D:
 ```python
-def step(FRAME_W, FRONT_L, REAR_L, before):
+def step(BARREL_L, FRAME_W, FRONT_L, before):
     _h = FRAME_W / 2
-    _f = orthogonal_face(name='front_block', plane={'origin': (REAR_L, 0.0, 0.0), 'x_axis': (0.0, 1.0, 0.0), 'y_axis': (0.0, 0.0, 1.0)}, points=((-_h, -_h), (_h, -_h), (_h, _h), (-_h, _h)))
-    _c = scad.extrude_rsolid(profile=_f, direction=(1.0, 0.0, 0.0), distance=FRONT_L)
+    _f = orthogonal_face(name='front_block', plane={'origin': (BARREL_L, 0.0, 0.0), 'x_axis': (0.0, 1.0, 0.0), 'y_axis': (0.0, 0.0, 1.0)}, points=((-_h, -_h), (_h, -_h), (_h, _h), (-_h, _h)))
+    _c = scad.extrude_rsolid(profile=_f, direction=(-1.0, 0.0, 0.0), distance=FRONT_L)
     after = scad.union_rsolid(before, _c)
     return (after,)
 ```

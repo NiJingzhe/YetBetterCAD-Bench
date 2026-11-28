@@ -27,14 +27,14 @@ def _(shaft_bore):
     return (model,)
 ```
 
-Image 1 shows `before`, image 2 shows `after`. Each image shows the part in three panels: two opposite isometric views (left: camera at +X,-Y,+Z; middle: camera at -X,+Y,-Z; Z up) and an X-ray wireframe from the left view's direction (visible edges solid, hidden edges dashed). All images in this question share the same scale and framing.
+Image 1 shows `before`, image 2 shows `after`. Each image shows the part in four panels: two opposite isometric views (camera at +X,-Y,+Z, then at -X,+Y,-Z; Z up), an X-ray wireframe from the first view's direction (visible edges solid, hidden edges dashed), and a DETAIL panel that zooms on the orange box drawn in one of the views. All images in this question share the same scale, framing and zoom box.
 
 Which operation turns `before` into `after`?
 
 Option A:
 ```python
-def step(BAND_W, BORE_R, COLLAR_H, FLANGE_T, HUB_H, before):
-    _tool = scad.make_cylinder_rsolid(radius=BORE_R, height=2 * FLANGE_T + BAND_W + 2 * COLLAR_H + HUB_H + 4.0, bottom_face_center=(0.0, 0.0, -COLLAR_H - 2.0), axis=(0.0, 0.0, 1.0))
+def step(BAND_W, COLLAR_H, FLANGE_T, HUB_H, before):
+    _tool = scad.make_cylinder_rsolid(radius=HUB_H, height=2 * FLANGE_T + BAND_W + 2 * COLLAR_H + HUB_H + 4.0, bottom_face_center=(0.0, 0.0, -COLLAR_H - 2.0), axis=(0.0, 0.0, 1.0))
     after = scad.cut_rsolid(before, _tool)
     return (after,)
 ```
@@ -43,7 +43,7 @@ Option B:
 ```python
 def step(BAND_W, BORE_R, COLLAR_H, FLANGE_T, HUB_H, before):
     _tool = scad.make_cylinder_rsolid(radius=BORE_R, height=2 * FLANGE_T + BAND_W + 2 * COLLAR_H + HUB_H + 4.0, bottom_face_center=(0.0, 0.0, -COLLAR_H - 2.0), axis=(0.0, 0.0, 1.0))
-    after = scad.union_rsolid(before, _tool)
+    after = scad.cut_rsolid(before, _tool)
     return (after,)
 ```
 
@@ -57,9 +57,9 @@ def step(BAND_W, BORE_R, COLLAR_H, FLANGE_T, HUB_H, before):
 
 Option D:
 ```python
-def step(BAND_W, COLLAR_H, FLANGE_T, HUB_H, before):
-    _tool = scad.make_cylinder_rsolid(radius=HUB_H, height=2 * FLANGE_T + BAND_W + 2 * COLLAR_H + HUB_H + 4.0, bottom_face_center=(0.0, 0.0, -COLLAR_H - 2.0), axis=(0.0, 0.0, 1.0))
-    after = scad.cut_rsolid(before, _tool)
+def step(BAND_W, BORE_R, COLLAR_H, FLANGE_T, HUB_H, before):
+    _tool = scad.make_cylinder_rsolid(radius=BORE_R, height=2 * FLANGE_T + BAND_W + 2 * COLLAR_H + HUB_H + 4.0, bottom_face_center=(0.0, 0.0, -COLLAR_H - 2.0), axis=(0.0, 0.0, 1.0))
+    after = scad.union_rsolid(before, _tool)
     return (after,)
 ```
 

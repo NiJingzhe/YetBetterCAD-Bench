@@ -33,7 +33,7 @@ def _(cross_hole_mouth):
     return (model,)
 ```
 
-Image 1 shows `before`, image 2 shows `after`. Each image shows the part in three panels: two opposite isometric views (left: camera at +X,-Y,+Z; middle: camera at -X,+Y,-Z; Z up) and an X-ray wireframe from the left view's direction (visible edges solid, hidden edges dashed). All images in this question share the same scale and framing.
+Image 1 shows `before`, image 2 shows `after`. Each image shows the part in four panels: two opposite isometric views (camera at +X,-Y,+Z, then at -X,+Y,-Z; Z up), an X-ray wireframe from the first view's direction (visible edges solid, hidden edges dashed), and a DETAIL panel that zooms on the orange box drawn in one of the views. All images in this question share the same scale, framing and zoom box.
 
 Which operation turns `before` into `after`?
 
@@ -55,8 +55,8 @@ def step(AXIS_X, AXIS_Z, FLANGE_R, GROOVE_HALF_ANGLE, GROOVE_LENGTH, ROOT_PHASE,
     _s = scad.constrain_distance_x_rsketch(sketch=_s, a='root', b='upper', value=_reach)
     _s = scad.constrain_distance_y_rsketch(sketch=_s, a='root', b='upper', value=_half_width)
     _face = scad.make_face_from_sketch_rface(sketch=_s, profile='upper_flank', require_fully_constrained=True)
-    _tool = scad.extrude_rsolid(profile=_face, direction=(0.0, 1.0, 0.0), distance=GROOVE_LENGTH + 1.0)
-    _tools = scad.radial_pattern_rsolidlist(shape=_tool, center=(AXIS_X, START_Y, AXIS_X), axis=(0.0, 1.0, 0.0), count=64, total_rotation_angle=360.0)
+    _tool = scad.extrude_rsolid(profile=_face, direction=(0.0, -1.0, 0.0), distance=GROOVE_LENGTH + 1.0)
+    _tools = scad.radial_pattern_rsolidlist(shape=_tool, center=(AXIS_X, START_Y, AXIS_Z), axis=(0.0, 1.0, 0.0), count=64, total_rotation_angle=360.0)
     after = scad.cut_rsolid(before, _tools)
     return (after,)
 ```
@@ -104,7 +104,7 @@ def step(AXIS_X, AXIS_Z, FLANGE_R, GROOVE_HALF_ANGLE, GROOVE_LENGTH, ROOT_PHASE,
     _s = scad.constrain_distance_y_rsketch(sketch=_s, a='root', b='upper', value=_half_width)
     _face = scad.make_face_from_sketch_rface(sketch=_s, profile='upper_flank', require_fully_constrained=True)
     _tool = scad.extrude_rsolid(profile=_face, direction=(0.0, 1.0, 0.0), distance=GROOVE_LENGTH + 1.0)
-    _tools = scad.radial_pattern_rsolidlist(shape=_tool, center=(AXIS_X, START_Y, AXIS_Z), axis=(0.0, 1.0, 0.0), count=64, total_rotation_angle=360.0)
+    _tools = scad.radial_pattern_rsolidlist(shape=_tool, center=(AXIS_X, START_Y, AXIS_X), axis=(0.0, 1.0, 0.0), count=64, total_rotation_angle=360.0)
     after = scad.cut_rsolid(before, _tools)
     return (after,)
 ```
@@ -127,7 +127,7 @@ def step(AXIS_X, AXIS_Z, FLANGE_R, GROOVE_HALF_ANGLE, GROOVE_LENGTH, ROOT_PHASE,
     _s = scad.constrain_distance_x_rsketch(sketch=_s, a='root', b='upper', value=_reach)
     _s = scad.constrain_distance_y_rsketch(sketch=_s, a='root', b='upper', value=_half_width)
     _face = scad.make_face_from_sketch_rface(sketch=_s, profile='upper_flank', require_fully_constrained=True)
-    _tool = scad.extrude_rsolid(profile=_face, direction=(0.0, -1.0, 0.0), distance=GROOVE_LENGTH + 1.0)
+    _tool = scad.extrude_rsolid(profile=_face, direction=(0.0, 1.0, 0.0), distance=GROOVE_LENGTH + 1.0)
     _tools = scad.radial_pattern_rsolidlist(shape=_tool, center=(AXIS_X, START_Y, AXIS_Z), axis=(0.0, 1.0, 0.0), count=64, total_rotation_angle=360.0)
     after = scad.cut_rsolid(before, _tools)
     return (after,)

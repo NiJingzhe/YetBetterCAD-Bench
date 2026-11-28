@@ -78,41 +78,11 @@ def _(rear_neck_fillets):
     return (model,)
 ```
 
-Image 1 shows `before`, image 2 shows `after`. Each image shows the part in three panels: two opposite isometric views (left: camera at +X,-Y,+Z; middle: camera at -X,+Y,-Z; Z up) and an X-ray wireframe from the left view's direction (visible edges solid, hidden edges dashed). All images in this question share the same scale and framing.
+Image 1 shows `before`, image 2 shows `after`. Each image shows the part in four panels: two opposite isometric views (camera at +X,-Y,+Z, then at -X,+Y,-Z; Z up), an X-ray wireframe from the first view's direction (visible edges solid, hidden edges dashed), and a DETAIL panel that zooms on the orange box drawn in one of the views. All images in this question share the same scale, framing and zoom box.
 
 Which operation turns `before` into `after`?
 
 Option A:
-```python
-def step(BARREL_L, CORNER_R, CROSS_HALF, FRAME_W, FRONT_L, before):
-    _tools = []
-    _end = BARREL_L + FRONT_L
-    _reach = FRAME_W / 2 - CROSS_HALF + 2.0
-    for _sy in (-1, 1):
-        for _sz in (-1, 1):
-            _y = _sy * (CROSS_HALF + _reach / 2)
-            _z = CROSS_HALF if _sz > 0 else -CROSS_HALF - _reach
-            _tools.append(scad.make_box_rsolid(width=CORNER_R + 2.0, height=_reach, depth=_reach, bottom_face_center=(_end - CORNER_R / 2 + 1.0, _y, _z)))
-    after = scad.union_rsolid(before, _tools)
-    return (after,)
-```
-
-Option B:
-```python
-def step(BARREL_L, CORNER_R, CROSS_HALF, FRAME_W, FRONT_L, PILOT_L, before):
-    _tools = []
-    _end = BARREL_L + FRONT_L
-    _reach = FRAME_W / 2 - CROSS_HALF + 2.0
-    for _sy in (-1, 1):
-        for _sz in (-1, 1):
-            _y = _sy * (PILOT_L + _reach / 2)
-            _z = CROSS_HALF if _sz > 0 else -CROSS_HALF - _reach
-            _tools.append(scad.make_box_rsolid(width=CORNER_R + 2.0, height=_reach, depth=_reach, bottom_face_center=(_end - CORNER_R / 2 + 1.0, _y, _z)))
-    after = scad.cut_rsolid(before, _tools)
-    return (after,)
-```
-
-Option C:
 ```python
 def step(CORNER_R, CROSS_HALF, FRAME_W, FRONT_L, REAR_L, before):
     _tools = []
@@ -127,11 +97,41 @@ def step(CORNER_R, CROSS_HALF, FRAME_W, FRONT_L, REAR_L, before):
     return (after,)
 ```
 
-Option D:
+Option B:
 ```python
 def step(BARREL_L, CORNER_R, CROSS_HALF, FRAME_W, FRONT_L, before):
     _tools = []
     _end = BARREL_L + FRONT_L
+    _reach = FRAME_W / 2 - CROSS_HALF + 2.0
+    for _sy in (-1, 1):
+        for _sz in (-1, 1):
+            _y = _sy * (CROSS_HALF + _reach / 2)
+            _z = CROSS_HALF if _sz > 0 else -CROSS_HALF - _reach
+            _tools.append(scad.make_box_rsolid(width=CORNER_R + 2.0, height=_reach, depth=_reach, bottom_face_center=(_end - CORNER_R / 2 + 1.0, _y, _z)))
+    after = scad.union_rsolid(before, _tools)
+    return (after,)
+```
+
+Option C:
+```python
+def step(BARREL_L, CORNER_R, CROSS_HALF, FRAME_W, FRONT_L, before):
+    _tools = []
+    _end = BARREL_L + FRONT_L
+    _reach = FRAME_W / 2 - CROSS_HALF + 2.0
+    for _sy in (-1, 1):
+        for _sz in (-1, 1):
+            _y = _sy * (CROSS_HALF + _reach / 2)
+            _z = CROSS_HALF if _sz > 0 else -CROSS_HALF - _reach
+            _tools.append(scad.make_box_rsolid(width=CORNER_R + 2.0, height=_reach, depth=_reach, bottom_face_center=(_end - CORNER_R / 2 + 1.0, _y, _z)))
+    after = scad.cut_rsolid(before, _tools)
+    return (after,)
+```
+
+Option D:
+```python
+def step(BARREL_L, CORNER_R, CROSS_HALF, FRAME_W, before):
+    _tools = []
+    _end = BARREL_L + BARREL_L
     _reach = FRAME_W / 2 - CROSS_HALF + 2.0
     for _sy in (-1, 1):
         for _sz in (-1, 1):

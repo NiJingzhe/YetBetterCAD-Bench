@@ -92,7 +92,7 @@ def polygon_face(name, points, level):
     return scad.make_face_from_sketch_rface(sketch=_s, profile="e0", require_fully_constrained=True)
 ```
 
-Image 1 shows `before`, image 2 shows `after`. Each image shows the part in three panels: two opposite isometric views (left: camera at +X,-Y,+Z; middle: camera at -X,+Y,-Z; Z up) and an X-ray wireframe from the left view's direction (visible edges solid, hidden edges dashed). All images in this question share the same scale and framing.
+Image 1 shows `before`, image 2 shows `after`. Each image shows the part in four panels: two opposite isometric views (camera at +X,-Y,+Z, then at -X,+Y,-Z; Z up), an X-ray wireframe from the first view's direction (visible edges solid, hidden edges dashed), and a DETAIL panel that zooms on the orange box drawn in one of the views. All images in this question share the same scale, framing and zoom box.
 
 Which operation turns `before` into `after`?
 
@@ -122,11 +122,26 @@ def step(DEPTH, DIAGONAL, DRAFT, FLANGE_H, FLOOR_T, HALF_X, HALF_Z, WALL_T, befo
     _d = DIAGONAL + math.sqrt(2.0) * _y * _slope
     _face = polygon_face(name='cavity_octagon', points=[(-_a, -(_d - _a)), (-(_d - _h), -_h), (_d - _h, -_h), (_a, -(_d - _a)), (_a, _d - _a), (_d - _h, _h), (-(_d - _h), _h), (-_a, _d - _a)], level=_y)
     _tool = scad.extrude_taper_rsolid(profile=_face, vector=(0.0, FLANGE_H + 3.0 - _y, 0.0), taper=-DRAFT)
-    after = scad.cut_rsolid(before, _tool)
+    after = scad.union_rsolid(before, _tool)
     return (after,)
 ```
 
 Option C:
+```python
+def step(DEPTH, DIAGONAL, DRAFT, FLANGE_H, FLOOR_T, HALF_X, HALF_Z, WALL_T, before):
+    _slope = math.tan(math.radians(DRAFT))
+    _wall = WALL_T / math.cos(math.radians(DRAFT))
+    _y = -DEPTH + FLOOR_T
+    _a = HALF_X - _wall + _y * _slope
+    _h = HALF_Z - _wall + _y * _slope
+    _d = DIAGONAL + math.sqrt(2.0) * _y * _slope
+    _face = polygon_face(name='cavity_octagon', points=[(-_a, -(_d - _a)), (-(_d - _h), -_h), (_d - _h, -_h), (_a, -(_d - _a)), (_a, _d - _a), (_d - _h, _h), (-(_d - _h), _h), (-_a, _d - _a)], level=_y)
+    _tool = scad.extrude_taper_rsolid(profile=_face, vector=(0.0, FLANGE_H + 3.0 - _y, 0.0), taper=-DRAFT)
+    after = scad.cut_rsolid(before, _tool)
+    return (after,)
+```
+
+Option D:
 ```python
 def step(DEPTH, DIAGONAL, DRAFT, FLANGE_H, FLOOR_T, GROOVE_X, HALF_X, WALL_T, before):
     _slope = math.tan(math.radians(DRAFT))
@@ -138,21 +153,6 @@ def step(DEPTH, DIAGONAL, DRAFT, FLANGE_H, FLOOR_T, GROOVE_X, HALF_X, WALL_T, be
     _face = polygon_face(name='cavity_octagon', points=[(-_a, -(_d - _a)), (-(_d - _h), -_h), (_d - _h, -_h), (_a, -(_d - _a)), (_a, _d - _a), (_d - _h, _h), (-(_d - _h), _h), (-_a, _d - _a)], level=_y)
     _tool = scad.extrude_taper_rsolid(profile=_face, vector=(0.0, FLANGE_H + 3.0 - _y, 0.0), taper=-DRAFT)
     after = scad.cut_rsolid(before, _tool)
-    return (after,)
-```
-
-Option D:
-```python
-def step(DEPTH, DIAGONAL, DRAFT, FLANGE_H, FLOOR_T, HALF_X, HALF_Z, WALL_T, before):
-    _slope = math.tan(math.radians(DRAFT))
-    _wall = WALL_T / math.cos(math.radians(DRAFT))
-    _y = -DEPTH + FLOOR_T
-    _a = HALF_X - _wall + _y * _slope
-    _h = HALF_Z - _wall + _y * _slope
-    _d = DIAGONAL + math.sqrt(2.0) * _y * _slope
-    _face = polygon_face(name='cavity_octagon', points=[(-_a, -(_d - _a)), (-(_d - _h), -_h), (_d - _h, -_h), (_a, -(_d - _a)), (_a, _d - _a), (_d - _h, _h), (-(_d - _h), _h), (-_a, _d - _a)], level=_y)
-    _tool = scad.extrude_taper_rsolid(profile=_face, vector=(0.0, FLANGE_H + 3.0 - _y, 0.0), taper=-DRAFT)
-    after = scad.union_rsolid(before, _tool)
     return (after,)
 ```
 

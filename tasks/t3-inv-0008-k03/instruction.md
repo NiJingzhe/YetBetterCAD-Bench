@@ -44,17 +44,17 @@ def polygon_face(name, points, plane):
     return scad.make_face_from_sketch_rface(sketch=_s, profile="e0", require_fully_constrained=True)
 ```
 
-Image 1 shows `before`, image 2 shows `after`. Each image shows the part in three panels: two opposite isometric views (left: camera at +X,-Y,+Z; middle: camera at -X,+Y,-Z; Z up) and an X-ray wireframe from the left view's direction (visible edges solid, hidden edges dashed). All images in this question share the same scale and framing.
+Image 1 shows `before`, image 2 shows `after`. Each image shows the part in four panels: two opposite isometric views (camera at +X,-Y,+Z, then at -X,+Y,-Z; Z up), an X-ray wireframe from the first view's direction (visible edges solid, hidden edges dashed), and a DETAIL panel that zooms on the orange box drawn in one of the views. All images in this question share the same scale, framing and zoom box.
 
 Which operation turns `before` into `after`?
 
 Option A:
 ```python
-def step(BORE_D, MOUTH_D, THICKNESS, before):
+def step(BORE_D, BORE_LAND, MOUTH_D, THICKNESS, before):
     _r = BORE_D / 2
     _mouth = MOUTH_D / 2
     _z = THICKNESS / 2
-    _land = THICKNESS / 2
+    _land = BORE_LAND / 2
     _points = ((0.0, -_z - 2.0), (_mouth, -_z - 2.0), (_mouth, -_z), (_r, -_land), (_r, _land), (_mouth, _z), (_mouth, _z + 2.0), (0.0, _z + 2.0))
     _face = polygon_face(name='bore_meridian', points=_points, plane={'origin': (0.0, 0.0, 0.0), 'x_axis': (1.0, 0.0, 0.0), 'y_axis': (0.0, 0.0, 1.0)})
     _tool = scad.revolve_rsolid(profile=_face, axis=(0.0, 0.0, 1.0), angle=360.0, origin=(0.0, 0.0, 0.0))
@@ -71,18 +71,18 @@ def step(BORE_D, BORE_LAND, MOUTH_D, THICKNESS, before):
     _land = BORE_LAND / 2
     _points = ((0.0, -_z - 2.0), (_mouth, -_z - 2.0), (_mouth, -_z), (_r, -_land), (_r, _land), (_mouth, _z), (_mouth, _z + 2.0), (0.0, _z + 2.0))
     _face = polygon_face(name='bore_meridian', points=_points, plane={'origin': (0.0, 0.0, 0.0), 'x_axis': (1.0, 0.0, 0.0), 'y_axis': (0.0, 0.0, 1.0)})
-    _tool = scad.revolve_rsolid(profile=_face, axis=(0.0, 0.0, 1.0), angle=360.0, origin=(0.0, 0.0, 0.0))
-    after = scad.union_rsolid(before, _tool)
+    _tool = scad.revolve_rsolid(profile=_face, axis=(0.0, 0.0, 1.0), angle=180.0, origin=(0.0, 0.0, 0.0))
+    after = scad.cut_rsolid(before, _tool)
     return (after,)
 ```
 
 Option C:
 ```python
-def step(BORE_D, BORE_LAND, MOUTH_D, THICKNESS, before):
+def step(BORE_D, MOUTH_D, THICKNESS, before):
     _r = BORE_D / 2
     _mouth = MOUTH_D / 2
     _z = THICKNESS / 2
-    _land = BORE_LAND / 2
+    _land = THICKNESS / 2
     _points = ((0.0, -_z - 2.0), (_mouth, -_z - 2.0), (_mouth, -_z), (_r, -_land), (_r, _land), (_mouth, _z), (_mouth, _z + 2.0), (0.0, _z + 2.0))
     _face = polygon_face(name='bore_meridian', points=_points, plane={'origin': (0.0, 0.0, 0.0), 'x_axis': (1.0, 0.0, 0.0), 'y_axis': (0.0, 0.0, 1.0)})
     _tool = scad.revolve_rsolid(profile=_face, axis=(0.0, 0.0, 1.0), angle=360.0, origin=(0.0, 0.0, 0.0))
@@ -99,8 +99,8 @@ def step(BORE_D, BORE_LAND, MOUTH_D, THICKNESS, before):
     _land = BORE_LAND / 2
     _points = ((0.0, -_z - 2.0), (_mouth, -_z - 2.0), (_mouth, -_z), (_r, -_land), (_r, _land), (_mouth, _z), (_mouth, _z + 2.0), (0.0, _z + 2.0))
     _face = polygon_face(name='bore_meridian', points=_points, plane={'origin': (0.0, 0.0, 0.0), 'x_axis': (1.0, 0.0, 0.0), 'y_axis': (0.0, 0.0, 1.0)})
-    _tool = scad.revolve_rsolid(profile=_face, axis=(0.0, 0.0, 1.0), angle=180.0, origin=(0.0, 0.0, 0.0))
-    after = scad.cut_rsolid(before, _tool)
+    _tool = scad.revolve_rsolid(profile=_face, axis=(0.0, 0.0, 1.0), angle=360.0, origin=(0.0, 0.0, 0.0))
+    after = scad.union_rsolid(before, _tool)
     return (after,)
 ```
 

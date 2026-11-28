@@ -102,11 +102,20 @@ def section(points, origin, x_axis, y_axis, direction, distance, name):
     return scad.extrude_rsolid(profile=_face, direction=direction, distance=distance)
 ```
 
-Image 1 shows `before`, image 2 shows `after`. Each image shows the part in three panels: two opposite isometric views (left: camera at +X,-Y,+Z; middle: camera at -X,+Y,-Z; Z up) and an X-ray wireframe from the left view's direction (visible edges solid, hidden edges dashed). All images in this question share the same scale and framing.
+Image 1 shows `before`, image 2 shows `after`. Each image shows the part in four panels: two opposite isometric views (camera at +X,-Y,+Z, then at -X,+Y,-Z; Z up), an X-ray wireframe from the first view's direction (visible edges solid, hidden edges dashed), and a DETAIL panel that zooms on the orange box drawn in one of the views. All images in this question share the same scale, framing and zoom box.
 
 Which operation turns `before` into `after`?
 
 Option A:
+```python
+def step(BACK, BOTTOM, END, FRONT, HEIGHT, LENGTH, Y_HEEL, Y_REAR, Z_HEEL, Z_REAR, before):
+    _p = [(FRONT, BOTTOM), (Y_HEEL, BOTTOM), (Y_HEEL, Z_HEEL), (Y_REAR, Z_HEEL), (Y_REAR, Z_REAR), (BACK, Z_REAR), (BACK, BOTTOM + HEIGHT), (FRONT, BOTTOM + HEIGHT)]
+    _tool = section(points=_p, origin=(-LENGTH / 2 + END, 0, 0), x_axis=(0, 1, 0), y_axis=(0, 0, -1), direction=(1, 0, 0), distance=LENGTH - 2 * END, name='central_section')
+    after = scad.union_rsolid(before, _tool)
+    return (after,)
+```
+
+Option B:
 ```python
 def step(BACK, BOTTOM, END, FRONT, HEIGHT, LENGTH, Y_HEEL, Y_REAR, Z_HEEL, Z_REAR, before):
     _p = [(FRONT, BOTTOM), (Y_HEEL, BOTTOM), (Y_HEEL, Z_HEEL), (Y_REAR, Z_HEEL), (Y_REAR, Z_REAR), (BACK, Z_REAR), (BACK, BOTTOM + HEIGHT), (FRONT, BOTTOM + HEIGHT)]
@@ -115,19 +124,10 @@ def step(BACK, BOTTOM, END, FRONT, HEIGHT, LENGTH, Y_HEEL, Y_REAR, Z_HEEL, Z_REA
     return (after,)
 ```
 
-Option B:
+Option C:
 ```python
 def step(BACK, BOTTOM, END, FRONT, HEIGHT, LENGTH, WINDOW_Z, Y_HEEL, Y_REAR, Z_HEEL, Z_REAR, before):
     _p = [(FRONT, BOTTOM), (Y_HEEL, BOTTOM), (Y_HEEL, Z_HEEL), (Y_REAR, Z_HEEL), (Y_REAR, Z_REAR), (BACK, Z_REAR), (BACK, BOTTOM + WINDOW_Z), (FRONT, BOTTOM + HEIGHT)]
-    _tool = section(points=_p, origin=(-LENGTH / 2 + END, 0, 0), x_axis=(0, 1, 0), y_axis=(0, 0, 1), direction=(1, 0, 0), distance=LENGTH - 2 * END, name='central_section')
-    after = scad.union_rsolid(before, _tool)
-    return (after,)
-```
-
-Option C:
-```python
-def step(BACK, BOTTOM, END, FRONT, HEIGHT, LENGTH, Y_HEEL, Y_REAR, Z_HEEL, Z_REAR, before):
-    _p = [(FRONT, BOTTOM), (Y_HEEL, BOTTOM), (Y_HEEL, Z_HEEL), (Y_REAR, Z_HEEL), (Y_REAR, Z_REAR), (BACK, Z_REAR), (BACK, BOTTOM + HEIGHT), (FRONT, BOTTOM + HEIGHT)]
     _tool = section(points=_p, origin=(-LENGTH / 2 + END, 0, 0), x_axis=(0, 1, 0), y_axis=(0, 0, 1), direction=(1, 0, 0), distance=LENGTH - 2 * END, name='central_section')
     after = scad.union_rsolid(before, _tool)
     return (after,)
@@ -137,7 +137,7 @@ Option D:
 ```python
 def step(BACK, BOTTOM, END, FRONT, HEIGHT, LENGTH, Y_HEEL, Y_REAR, Z_HEEL, Z_REAR, before):
     _p = [(FRONT, BOTTOM), (Y_HEEL, BOTTOM), (Y_HEEL, Z_HEEL), (Y_REAR, Z_HEEL), (Y_REAR, Z_REAR), (BACK, Z_REAR), (BACK, BOTTOM + HEIGHT), (FRONT, BOTTOM + HEIGHT)]
-    _tool = section(points=_p, origin=(-LENGTH / 2 + END, 0, 0), x_axis=(0, 1, 0), y_axis=(0, 0, -1), direction=(1, 0, 0), distance=LENGTH - 2 * END, name='central_section')
+    _tool = section(points=_p, origin=(-LENGTH / 2 + END, 0, 0), x_axis=(0, 1, 0), y_axis=(0, 0, 1), direction=(1, 0, 0), distance=LENGTH - 2 * END, name='central_section')
     after = scad.union_rsolid(before, _tool)
     return (after,)
 ```

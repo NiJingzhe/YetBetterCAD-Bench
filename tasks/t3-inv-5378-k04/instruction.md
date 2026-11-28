@@ -54,89 +54,11 @@ def symmetric_datum(sketch):
     return _s
 ```
 
-Image 1 shows `before`, image 2 shows `after`. Each image shows the part in three panels: two opposite isometric views (left: camera at +X,-Y,+Z; middle: camera at -X,+Y,-Z; Z up) and an X-ray wireframe from the left view's direction (visible edges solid, hidden edges dashed). All images in this question share the same scale and framing.
+Image 1 shows `before`, image 2 shows `after`. Each image shows the part in four panels: two opposite isometric views (camera at +X,-Y,+Z, then at -X,+Y,-Z; Z up), an X-ray wireframe from the first view's direction (visible edges solid, hidden edges dashed), and a DETAIL panel that zooms on the orange box drawn in one of the views. All images in this question share the same scale, framing and zoom box.
 
 Which operation turns `before` into `after`?
 
 Option A:
-```python
-def step(COUNTERBORE_DEPTH, HUB_CORNER_R, HUB_HALF_ANGLE, HUB_R, NOTCH_R, NOTCH_SIDE_ANGLE, PILOT_LAND, PITCH_R, SPOKE_COUNT, WINDOW_SIDE_ANGLE, before):
-    _a = math.radians(WINDOW_SIDE_ANGLE)
-    _b = math.radians(NOTCH_SIDE_ANGLE)
-    _h = math.radians(HUB_HALF_ANGLE)
-    _hub_x, _hub_y = (HUB_R * math.sin(_h), HUB_R * math.cos(_h))
-    _cx, _cy = ((HUB_R + HUB_CORNER_R) * math.sin(_h), (HUB_R + HUB_CORNER_R) * math.cos(_h))
-    _tx, _ty = (_cx + HUB_CORNER_R * math.cos(_a), _cy - HUB_CORNER_R * math.sin(_a))
-    _apex = PITCH_R - NOTCH_R / math.cos(_b)
-    _outer_y = (_tx + _apex / math.tan(_b) - _ty * math.tan(_a)) / (1 / math.tan(_b) - math.tan(_a))
-    _outer_x = (_outer_y - _apex) / math.tan(_b)
-    _s = scad.make_sketch_rsketch(name='one_sharp_spoke_window', plane=radial_plane(y=-PILOT_LAND / 2 - 2.0))
-    _s = symmetric_datum(sketch=_s)
-    for _id, _x, _y in (('rh', _hub_x, _hub_y), ('lh', -_hub_x, _hub_y), ('rs', _tx, _ty), ('ls', -_tx, _ty), ('rc', _cx, _cy), ('lc', -_cx, _cy), ('ro', _outer_x, _outer_y), ('lo', -_outer_x, _outer_y), ('apex', 0.0, _apex)):
-        _s = scad.add_point_rsketch(sketch=_s, point_id=_id, x=_x, y=_y)
-    _s = scad.add_arc_rsketch(sketch=_s, entity_id='hub_arc', start='rh', end='lh', center='datum')
-    _s = scad.add_arc_rsketch(sketch=_s, entity_id='left_transition', start='ls', end='lh', center='lc')
-    _s = scad.add_line_rsketch(sketch=_s, entity_id='left_side', start='ls', end='lo')
-    _s = scad.add_line_rsketch(sketch=_s, entity_id='left_notch', start='lo', end='apex')
-    _s = scad.add_line_rsketch(sketch=_s, entity_id='right_notch', start='apex', end='ro')
-    _s = scad.add_line_rsketch(sketch=_s, entity_id='right_side', start='ro', end='rs')
-    _s = scad.add_arc_rsketch(sketch=_s, entity_id='right_transition', start='rh', end='rs', center='rc')
-    for _r, _l in (('rh', 'lh'), ('rs', 'ls'), ('rc', 'lc'), ('ro', 'lo')):
-        _s = scad.constrain_symmetric_rsketch(sketch=_s, a=_r, b=_l, axis='symmetry_axis')
-    _s = locate_point(sketch=_s, point='ro', x=_outer_x, y=_outer_y)
-    _s = locate_point(sketch=_s, point='apex', x=0.0, y=_apex)
-    _s = scad.constrain_radius_rsketch(sketch=_s, circle='hub_arc', value=HUB_R)
-    _s = scad.constrain_distance_x_rsketch(sketch=_s, a='datum', b='rh', value=_hub_x)
-    _s = scad.constrain_radius_rsketch(sketch=_s, circle='right_transition', value=HUB_CORNER_R)
-    _s = scad.constrain_tangent_rsketch(sketch=_s, a='right_transition', b='hub_arc', at_a='start', at_b='start')
-    _s = scad.constrain_tangent_rsketch(sketch=_s, a='right_transition', b='right_side', at_a='end')
-    _face = scad.make_face_from_sketch_rface(sketch=_s, profile='hub_arc', require_fully_constrained=True)
-    _tool = scad.extrude_rsolid(profile=_face, direction=(0.0, 1.0, 0.0), distance=PILOT_LAND + COUNTERBORE_DEPTH + 4.0)
-    _tools = scad.radial_pattern_rsolidlist(shape=_tool, center=(0.0, 0.0, 0.0), axis=(0.0, 1.0, 0.0), count=SPOKE_COUNT, total_rotation_angle=360.0)
-    after = scad.union_rsolid(before, _tools)
-    return (after,)
-```
-
-Option B:
-```python
-def step(COUNTERBORE_DEPTH, HUB_CORNER_R, HUB_HALF_ANGLE, HUB_R, NOTCH_R, NOTCH_SIDE_ANGLE, PILOT_LAND, PITCH_R, SPOKE_COUNT, WINDOW_SIDE_ANGLE, before):
-    _a = math.radians(WINDOW_SIDE_ANGLE)
-    _b = math.radians(NOTCH_SIDE_ANGLE)
-    _h = math.radians(HUB_HALF_ANGLE)
-    _hub_x, _hub_y = (HUB_R * math.sin(_h), HUB_R * math.cos(_h))
-    _cx, _cy = ((HUB_R + HUB_CORNER_R) * math.sin(_h), (HUB_R + HUB_CORNER_R) * math.cos(_h))
-    _tx, _ty = (_cx + HUB_CORNER_R * math.cos(_a), _cy - HUB_CORNER_R * math.sin(_a))
-    _apex = PITCH_R - NOTCH_R / math.cos(_b)
-    _outer_y = (_tx + _apex / math.tan(_b) - _ty * math.tan(_a)) / (1 / math.tan(_b) - math.tan(_a))
-    _outer_x = (_outer_y - _apex) / math.tan(_b)
-    _s = scad.make_sketch_rsketch(name='one_sharp_spoke_window', plane=radial_plane(y=-PILOT_LAND / 2 - 2.0))
-    _s = symmetric_datum(sketch=_s)
-    for _id, _x, _y in (('rh', _hub_x, _hub_y), ('lh', -_hub_x, _hub_y), ('rs', _tx, _ty), ('ls', -_tx, _ty), ('rc', _cx, _cy), ('lc', -_cx, _cy), ('ro', _outer_x, _outer_y), ('lo', -_outer_x, _outer_y), ('apex', 0.0, _apex)):
-        _s = scad.add_point_rsketch(sketch=_s, point_id=_id, x=_x, y=_y)
-    _s = scad.add_arc_rsketch(sketch=_s, entity_id='hub_arc', start='rh', end='lh', center='datum')
-    _s = scad.add_arc_rsketch(sketch=_s, entity_id='left_transition', start='ls', end='lh', center='lc')
-    _s = scad.add_line_rsketch(sketch=_s, entity_id='left_side', start='ls', end='lo')
-    _s = scad.add_line_rsketch(sketch=_s, entity_id='left_notch', start='lo', end='apex')
-    _s = scad.add_line_rsketch(sketch=_s, entity_id='right_notch', start='apex', end='ro')
-    _s = scad.add_line_rsketch(sketch=_s, entity_id='right_side', start='ro', end='rs')
-    _s = scad.add_arc_rsketch(sketch=_s, entity_id='right_transition', start='rh', end='rs', center='rc')
-    for _r, _l in (('rh', 'lh'), ('rs', 'ls'), ('rc', 'lc'), ('ro', 'lo')):
-        _s = scad.constrain_symmetric_rsketch(sketch=_s, a=_r, b=_l, axis='symmetry_axis')
-    _s = locate_point(sketch=_s, point='ro', x=_outer_x, y=_outer_y)
-    _s = locate_point(sketch=_s, point='apex', x=0.0, y=_apex)
-    _s = scad.constrain_radius_rsketch(sketch=_s, circle='hub_arc', value=HUB_R)
-    _s = scad.constrain_distance_x_rsketch(sketch=_s, a='datum', b='rh', value=_hub_x)
-    _s = scad.constrain_radius_rsketch(sketch=_s, circle='right_transition', value=HUB_CORNER_R)
-    _s = scad.constrain_tangent_rsketch(sketch=_s, a='right_transition', b='hub_arc', at_a='start', at_b='start')
-    _s = scad.constrain_tangent_rsketch(sketch=_s, a='right_transition', b='right_side', at_a='end')
-    _face = scad.make_face_from_sketch_rface(sketch=_s, profile='hub_arc', require_fully_constrained=True)
-    _tool = scad.extrude_rsolid(profile=_face, direction=(0.0, -1.0, 0.0), distance=PILOT_LAND + COUNTERBORE_DEPTH + 4.0)
-    _tools = scad.radial_pattern_rsolidlist(shape=_tool, center=(0.0, 0.0, 0.0), axis=(0.0, 1.0, 0.0), count=SPOKE_COUNT, total_rotation_angle=360.0)
-    after = scad.cut_rsolid(before, _tools)
-    return (after,)
-```
-
-Option C:
 ```python
 def step(COUNTERBORE_DEPTH, HUB_CORNER_R, HUB_HALF_ANGLE, HUB_R, NOTCH_R, NOTCH_SIDE_ANGLE, PILOT_LAND, PITCH_R, SLOT_CENTER, WINDOW_SIDE_ANGLE, before):
     _a = math.radians(WINDOW_SIDE_ANGLE)
@@ -175,7 +97,7 @@ def step(COUNTERBORE_DEPTH, HUB_CORNER_R, HUB_HALF_ANGLE, HUB_R, NOTCH_R, NOTCH_
     return (after,)
 ```
 
-Option D:
+Option B:
 ```python
 def step(COUNTERBORE_DEPTH, HUB_CORNER_R, HUB_HALF_ANGLE, HUB_R, NOTCH_R, NOTCH_SIDE_ANGLE, PILOT_LAND, PITCH_R, SPOKE_COUNT, WINDOW_SIDE_ANGLE, before):
     _a = math.radians(WINDOW_SIDE_ANGLE)
@@ -210,6 +132,84 @@ def step(COUNTERBORE_DEPTH, HUB_CORNER_R, HUB_HALF_ANGLE, HUB_R, NOTCH_R, NOTCH_
     _face = scad.make_face_from_sketch_rface(sketch=_s, profile='hub_arc', require_fully_constrained=True)
     _tool = scad.extrude_rsolid(profile=_face, direction=(0.0, 1.0, 0.0), distance=PILOT_LAND + COUNTERBORE_DEPTH + 4.0)
     _tools = scad.radial_pattern_rsolidlist(shape=_tool, center=(0.0, 0.0, 0.0), axis=(0.0, 1.0, 0.0), count=SPOKE_COUNT, total_rotation_angle=360.0)
+    after = scad.union_rsolid(before, _tools)
+    return (after,)
+```
+
+Option C:
+```python
+def step(COUNTERBORE_DEPTH, HUB_CORNER_R, HUB_HALF_ANGLE, HUB_R, NOTCH_R, NOTCH_SIDE_ANGLE, PILOT_LAND, PITCH_R, SPOKE_COUNT, WINDOW_SIDE_ANGLE, before):
+    _a = math.radians(WINDOW_SIDE_ANGLE)
+    _b = math.radians(NOTCH_SIDE_ANGLE)
+    _h = math.radians(HUB_HALF_ANGLE)
+    _hub_x, _hub_y = (HUB_R * math.sin(_h), HUB_R * math.cos(_h))
+    _cx, _cy = ((HUB_R + HUB_CORNER_R) * math.sin(_h), (HUB_R + HUB_CORNER_R) * math.cos(_h))
+    _tx, _ty = (_cx + HUB_CORNER_R * math.cos(_a), _cy - HUB_CORNER_R * math.sin(_a))
+    _apex = PITCH_R - NOTCH_R / math.cos(_b)
+    _outer_y = (_tx + _apex / math.tan(_b) - _ty * math.tan(_a)) / (1 / math.tan(_b) - math.tan(_a))
+    _outer_x = (_outer_y - _apex) / math.tan(_b)
+    _s = scad.make_sketch_rsketch(name='one_sharp_spoke_window', plane=radial_plane(y=-PILOT_LAND / 2 - 2.0))
+    _s = symmetric_datum(sketch=_s)
+    for _id, _x, _y in (('rh', _hub_x, _hub_y), ('lh', -_hub_x, _hub_y), ('rs', _tx, _ty), ('ls', -_tx, _ty), ('rc', _cx, _cy), ('lc', -_cx, _cy), ('ro', _outer_x, _outer_y), ('lo', -_outer_x, _outer_y), ('apex', 0.0, _apex)):
+        _s = scad.add_point_rsketch(sketch=_s, point_id=_id, x=_x, y=_y)
+    _s = scad.add_arc_rsketch(sketch=_s, entity_id='hub_arc', start='rh', end='lh', center='datum')
+    _s = scad.add_arc_rsketch(sketch=_s, entity_id='left_transition', start='ls', end='lh', center='lc')
+    _s = scad.add_line_rsketch(sketch=_s, entity_id='left_side', start='ls', end='lo')
+    _s = scad.add_line_rsketch(sketch=_s, entity_id='left_notch', start='lo', end='apex')
+    _s = scad.add_line_rsketch(sketch=_s, entity_id='right_notch', start='apex', end='ro')
+    _s = scad.add_line_rsketch(sketch=_s, entity_id='right_side', start='ro', end='rs')
+    _s = scad.add_arc_rsketch(sketch=_s, entity_id='right_transition', start='rh', end='rs', center='rc')
+    for _r, _l in (('rh', 'lh'), ('rs', 'ls'), ('rc', 'lc'), ('ro', 'lo')):
+        _s = scad.constrain_symmetric_rsketch(sketch=_s, a=_r, b=_l, axis='symmetry_axis')
+    _s = locate_point(sketch=_s, point='ro', x=_outer_x, y=_outer_y)
+    _s = locate_point(sketch=_s, point='apex', x=0.0, y=_apex)
+    _s = scad.constrain_radius_rsketch(sketch=_s, circle='hub_arc', value=HUB_R)
+    _s = scad.constrain_distance_x_rsketch(sketch=_s, a='datum', b='rh', value=_hub_x)
+    _s = scad.constrain_radius_rsketch(sketch=_s, circle='right_transition', value=HUB_CORNER_R)
+    _s = scad.constrain_tangent_rsketch(sketch=_s, a='right_transition', b='hub_arc', at_a='start', at_b='start')
+    _s = scad.constrain_tangent_rsketch(sketch=_s, a='right_transition', b='right_side', at_a='end')
+    _face = scad.make_face_from_sketch_rface(sketch=_s, profile='hub_arc', require_fully_constrained=True)
+    _tool = scad.extrude_rsolid(profile=_face, direction=(0.0, 1.0, 0.0), distance=PILOT_LAND + COUNTERBORE_DEPTH + 4.0)
+    _tools = scad.radial_pattern_rsolidlist(shape=_tool, center=(0.0, 0.0, 0.0), axis=(0.0, 1.0, 0.0), count=SPOKE_COUNT, total_rotation_angle=360.0)
+    after = scad.cut_rsolid(before, _tools)
+    return (after,)
+```
+
+Option D:
+```python
+def step(COUNTERBORE_DEPTH, HUB_CORNER_R, HUB_HALF_ANGLE, HUB_R, NOTCH_R, NOTCH_SIDE_ANGLE, PILOT_LAND, PITCH_R, SPOKE_COUNT, WINDOW_SIDE_ANGLE, before):
+    _a = math.radians(WINDOW_SIDE_ANGLE)
+    _b = math.radians(NOTCH_SIDE_ANGLE)
+    _h = math.radians(HUB_HALF_ANGLE)
+    _hub_x, _hub_y = (HUB_R * math.sin(_h), HUB_R * math.cos(_h))
+    _cx, _cy = ((HUB_R + HUB_CORNER_R) * math.sin(_h), (HUB_R + HUB_CORNER_R) * math.cos(_h))
+    _tx, _ty = (_cx + HUB_CORNER_R * math.cos(_a), _cy - HUB_CORNER_R * math.sin(_a))
+    _apex = PITCH_R - NOTCH_R / math.cos(_b)
+    _outer_y = (_tx + _apex / math.tan(_b) - _ty * math.tan(_a)) / (1 / math.tan(_b) - math.tan(_a))
+    _outer_x = (_outer_y - _apex) / math.tan(_b)
+    _s = scad.make_sketch_rsketch(name='one_sharp_spoke_window', plane=radial_plane(y=-PILOT_LAND / 2 - 2.0))
+    _s = symmetric_datum(sketch=_s)
+    for _id, _x, _y in (('rh', _hub_x, _hub_y), ('lh', -_hub_x, _hub_y), ('rs', _tx, _ty), ('ls', -_tx, _ty), ('rc', _cx, _cy), ('lc', -_cx, _cy), ('ro', _outer_x, _outer_y), ('lo', -_outer_x, _outer_y), ('apex', 0.0, _apex)):
+        _s = scad.add_point_rsketch(sketch=_s, point_id=_id, x=_x, y=_y)
+    _s = scad.add_arc_rsketch(sketch=_s, entity_id='hub_arc', start='rh', end='lh', center='datum')
+    _s = scad.add_arc_rsketch(sketch=_s, entity_id='left_transition', start='ls', end='lh', center='lc')
+    _s = scad.add_line_rsketch(sketch=_s, entity_id='left_side', start='ls', end='lo')
+    _s = scad.add_line_rsketch(sketch=_s, entity_id='left_notch', start='lo', end='apex')
+    _s = scad.add_line_rsketch(sketch=_s, entity_id='right_notch', start='apex', end='ro')
+    _s = scad.add_line_rsketch(sketch=_s, entity_id='right_side', start='ro', end='rs')
+    _s = scad.add_arc_rsketch(sketch=_s, entity_id='right_transition', start='rh', end='rs', center='rc')
+    for _r, _l in (('rh', 'lh'), ('rs', 'ls'), ('rc', 'lc'), ('ro', 'lo')):
+        _s = scad.constrain_symmetric_rsketch(sketch=_s, a=_r, b=_l, axis='symmetry_axis')
+    _s = locate_point(sketch=_s, point='ro', x=_outer_x, y=_outer_y)
+    _s = locate_point(sketch=_s, point='apex', x=0.0, y=_apex)
+    _s = scad.constrain_radius_rsketch(sketch=_s, circle='hub_arc', value=HUB_R)
+    _s = scad.constrain_distance_x_rsketch(sketch=_s, a='datum', b='rh', value=_hub_x)
+    _s = scad.constrain_radius_rsketch(sketch=_s, circle='right_transition', value=HUB_CORNER_R)
+    _s = scad.constrain_tangent_rsketch(sketch=_s, a='right_transition', b='hub_arc', at_a='start', at_b='start')
+    _s = scad.constrain_tangent_rsketch(sketch=_s, a='right_transition', b='right_side', at_a='end')
+    _face = scad.make_face_from_sketch_rface(sketch=_s, profile='hub_arc', require_fully_constrained=True)
+    _tool = scad.extrude_rsolid(profile=_face, direction=(0.0, 1.0, 0.0), distance=PILOT_LAND + COUNTERBORE_DEPTH + 4.0)
+    _tools = scad.radial_pattern_rsolidlist(shape=_tool, center=(0.0, 0.0, 0.0), axis=(0.0, 1.0, 0.0), count=SPOKE_COUNT, total_rotation_angle=180.0)
     after = scad.cut_rsolid(before, _tools)
     return (after,)
 ```

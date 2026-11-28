@@ -55,7 +55,7 @@ def _(wing_edge_rounds):
     return (model,)
 ```
 
-Image 1 shows `before`, image 2 shows `after`. Each image shows the part in three panels: two opposite isometric views (left: camera at +X,-Y,+Z; middle: camera at -X,+Y,-Z; Z up) and an X-ray wireframe from the left view's direction (visible edges solid, hidden edges dashed). All images in this question share the same scale and framing.
+Image 1 shows `before`, image 2 shows `after`. Each image shows the part in four panels: two opposite isometric views (camera at +X,-Y,+Z, then at -X,+Y,-Z; Z up), an X-ray wireframe from the first view's direction (visible edges solid, hidden edges dashed), and a DETAIL panel that zooms on the orange box drawn in one of the views. All images in this question share the same scale, framing and zoom box.
 
 Which operation turns `before` into `after`?
 
@@ -64,7 +64,7 @@ Option A:
 def step(BACK_X, BODY_BASE, BODY_HALF, BODY_R, FRONT_X, SLOPE_SUM, before):
     _cx = SLOPE_SUM - BODY_BASE + BODY_R * (math.sqrt(2) - 1)
     _cz = BODY_BASE + BODY_R
-    _s = scad.make_sketch_rsketch(name='underside_tool', plane={'origin': (0, -BODY_HALF - 2, 0), 'x_axis': (1, 0, 0), 'y_axis': (0, 0, -1)})
+    _s = scad.make_sketch_rsketch(name='underside_tool', plane={'origin': (0, -BODY_HALF - 2, 0), 'x_axis': (1, 0, 0), 'y_axis': (0, 0, 1)})
     _points = [(BACK_X - 2, BODY_BASE - 20), (FRONT_X + 2, BODY_BASE - 20), (FRONT_X + 2, BODY_BASE), (_cx, BODY_BASE), (_cx - BODY_R / math.sqrt(2), _cz - BODY_R / math.sqrt(2)), (BACK_X - 2, SLOPE_SUM - BACK_X + 2)]
     for _i, (_x, _z) in enumerate(_points):
         _s = scad.add_point_rsketch(sketch=_s, point_id=f'p{_i}', x=_x, y=_z)
@@ -86,7 +86,7 @@ def step(BACK_X, BODY_BASE, BODY_HALF, BODY_R, FRONT_X, SLOPE_SUM, before):
     _s = scad.constrain_tangent_rsketch(sketch=_s, a='e3', b='e4', at_a='start')
     _face = scad.make_face_from_sketch_rface(sketch=_s, profile='e0', require_fully_constrained=True)
     _tool = scad.extrude_rsolid(profile=_face, direction=(0, 1, 0), distance=2 * BODY_HALF + 4)
-    after = scad.cut_rsolid(before, _tool)
+    after = scad.union_rsolid(before, _tool)
     return (after,)
 ```
 
@@ -95,7 +95,7 @@ Option B:
 def step(BACK_X, BODY_BASE, BODY_HALF, BODY_R, FRONT_X, SLOPE_SUM, before):
     _cx = SLOPE_SUM - BODY_BASE + BODY_R * (math.sqrt(2) - 1)
     _cz = BODY_BASE + BODY_R
-    _s = scad.make_sketch_rsketch(name='underside_tool', plane={'origin': (0, -BODY_HALF - 2, 0), 'x_axis': (1, 0, 0), 'y_axis': (0, 0, 1)})
+    _s = scad.make_sketch_rsketch(name='underside_tool', plane={'origin': (0, -BODY_HALF - 2, 0), 'x_axis': (1, 0, 0), 'y_axis': (0, 0, -1)})
     _points = [(BACK_X - 2, BODY_BASE - 20), (FRONT_X + 2, BODY_BASE - 20), (FRONT_X + 2, BODY_BASE), (_cx, BODY_BASE), (_cx - BODY_R / math.sqrt(2), _cz - BODY_R / math.sqrt(2)), (BACK_X - 2, SLOPE_SUM - BACK_X + 2)]
     for _i, (_x, _z) in enumerate(_points):
         _s = scad.add_point_rsketch(sketch=_s, point_id=f'p{_i}', x=_x, y=_z)
@@ -109,7 +109,7 @@ def step(BACK_X, BODY_BASE, BODY_HALF, BODY_R, FRONT_X, SLOPE_SUM, before):
     for _i in (1, 5):
         _s = scad.constrain_vertical_rsketch(sketch=_s, line=f'e{_i}')
     _s = scad.constrain_length_rsketch(sketch=_s, line='e0', value=FRONT_X - BACK_X + 4)
-    _s = scad.constrain_length_rsketch(sketch=_s, line='e1', value=10)
+    _s = scad.constrain_length_rsketch(sketch=_s, line='e1', value=20)
     _s = scad.constrain_distance_y_rsketch(sketch=_s, a='p0', b='p5', value=SLOPE_SUM - BACK_X + 2 - BODY_BASE + 20)
     _s = scad.constrain_distance_x_rsketch(sketch=_s, a='p0', b='p3', value=_cx - BACK_X + 2)
     _s = scad.constrain_radius_rsketch(sketch=_s, circle='e3', value=BODY_R)
@@ -171,7 +171,7 @@ def step(BACK_X, BODY_BASE, BODY_HALF, BODY_R, FRONT_X, SLOPE_SUM, before):
     for _i in (1, 5):
         _s = scad.constrain_vertical_rsketch(sketch=_s, line=f'e{_i}')
     _s = scad.constrain_length_rsketch(sketch=_s, line='e0', value=FRONT_X - BACK_X + 4)
-    _s = scad.constrain_length_rsketch(sketch=_s, line='e1', value=20)
+    _s = scad.constrain_length_rsketch(sketch=_s, line='e1', value=10)
     _s = scad.constrain_distance_y_rsketch(sketch=_s, a='p0', b='p5', value=SLOPE_SUM - BACK_X + 2 - BODY_BASE + 20)
     _s = scad.constrain_distance_x_rsketch(sketch=_s, a='p0', b='p3', value=_cx - BACK_X + 2)
     _s = scad.constrain_radius_rsketch(sketch=_s, circle='e3', value=BODY_R)
@@ -179,7 +179,7 @@ def step(BACK_X, BODY_BASE, BODY_HALF, BODY_R, FRONT_X, SLOPE_SUM, before):
     _s = scad.constrain_tangent_rsketch(sketch=_s, a='e3', b='e4', at_a='start')
     _face = scad.make_face_from_sketch_rface(sketch=_s, profile='e0', require_fully_constrained=True)
     _tool = scad.extrude_rsolid(profile=_face, direction=(0, 1, 0), distance=2 * BODY_HALF + 4)
-    after = scad.union_rsolid(before, _tool)
+    after = scad.cut_rsolid(before, _tool)
     return (after,)
 ```
 

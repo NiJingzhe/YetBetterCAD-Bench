@@ -33,19 +33,11 @@ def _(grip_top_round):
     return (model,)
 ```
 
-Image 1 shows `before`, image 2 shows `after`. Each image shows the part in three panels: two opposite isometric views (left: camera at +X,-Y,+Z; middle: camera at -X,+Y,-Z; Z up) and an X-ray wireframe from the left view's direction (visible edges solid, hidden edges dashed). All images in this question share the same scale and framing.
+Image 1 shows `before`, image 2 shows `after`. Each image shows the part in four panels: two opposite isometric views (camera at +X,-Y,+Z, then at -X,+Y,-Z; Z up), an X-ray wireframe from the first view's direction (visible edges solid, hidden edges dashed), and a DETAIL panel that zooms on the orange box drawn in one of the views. All images in this question share the same scale, framing and zoom box.
 
 Which operation turns `before` into `after`?
 
 Option A:
-```python
-def step(BODY_H, GRIP_R, SHOULDER_Y, before):
-    _stem = scad.make_cylinder_rsolid(radius=GRIP_R, height=BODY_H - SHOULDER_Y + 0.05, bottom_face_center=(0.0, SHOULDER_Y - 0.05, 0.0), axis=(0.0, 1.0, 0.0))
-    after = scad.union_rsolid(before, _stem)
-    return (after,)
-```
-
-Option B:
 ```python
 def step(BODY_H, GRIP_R, SHOULDER_Y, before):
     _stem = scad.make_cylinder_rsolid(radius=GRIP_R, height=BODY_H - SHOULDER_Y + 0.05, bottom_face_center=(0.0, SHOULDER_Y - 0.05, 0.0), axis=(0.0, -1.0, 0.0))
@@ -53,7 +45,7 @@ def step(BODY_H, GRIP_R, SHOULDER_Y, before):
     return (after,)
 ```
 
-Option C:
+Option B:
 ```python
 def step(BODY_H, GRIP_R, SHOULDER_Y, before):
     _stem = scad.make_cylinder_rsolid(radius=GRIP_R, height=BODY_H - SHOULDER_Y + 0.05, bottom_face_center=(0.0, SHOULDER_Y - 0.05, 0.0), axis=(0.0, 1.0, 0.0))
@@ -61,10 +53,18 @@ def step(BODY_H, GRIP_R, SHOULDER_Y, before):
     return (after,)
 ```
 
-Option D:
+Option C:
 ```python
 def step(BORE_END, GRIP_R, SHOULDER_Y, before):
     _stem = scad.make_cylinder_rsolid(radius=GRIP_R, height=BORE_END - SHOULDER_Y + 0.05, bottom_face_center=(0.0, SHOULDER_Y - 0.05, 0.0), axis=(0.0, 1.0, 0.0))
+    after = scad.union_rsolid(before, _stem)
+    return (after,)
+```
+
+Option D:
+```python
+def step(BODY_H, GRIP_R, SHOULDER_Y, before):
+    _stem = scad.make_cylinder_rsolid(radius=GRIP_R, height=BODY_H - SHOULDER_Y + 0.05, bottom_face_center=(0.0, SHOULDER_Y - 0.05, 0.0), axis=(0.0, 1.0, 0.0))
     after = scad.union_rsolid(before, _stem)
     return (after,)
 ```

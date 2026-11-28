@@ -77,7 +77,7 @@ def polygon_face(name, points, origin, x_axis, y_axis):
     return scad.make_face_from_sketch_rface(sketch=_s, profile="e0", require_fully_constrained=True)
 ```
 
-Image 1 shows `before`, image 2 shows `after`. Each image shows the part in three panels: two opposite isometric views (left: camera at +X,-Y,+Z; middle: camera at -X,+Y,-Z; Z up) and an X-ray wireframe from the left view's direction (visible edges solid, hidden edges dashed). All images in this question share the same scale and framing.
+Image 1 shows `before`, image 2 shows `after`. Each image shows the part in four panels: two opposite isometric views (camera at +X,-Y,+Z, then at -X,+Y,-Z; Z up), an X-ray wireframe from the first view's direction (visible edges solid, hidden edges dashed), and a DETAIL panel that zooms on the orange box drawn in one of the views. All images in this question share the same scale, framing and zoom box.
 
 Which operation turns `before` into `after`?
 
@@ -88,18 +88,18 @@ def step(BODY_HALF, WING_DIAG, WING_FRONT, WING_HALF, WING_HEIGHT, WING_START, b
     for _side in (-1, 1):
         _points = [(WING_DIAG + BODY_HALF, _side * BODY_HALF), (WING_FRONT, _side * BODY_HALF), (WING_FRONT, _side * WING_HALF), (WING_DIAG + WING_HALF, _side * WING_HALF)]
         _face = polygon_face(name=f'wing_{_side}', points=_points, origin=(0, 0, WING_START), x_axis=(1, 0, 0), y_axis=(0, 1, 0))
-        _wing = scad.extrude_rsolid(profile=_face, direction=(0, 0, -1), distance=WING_HEIGHT)
-        _body = scad.union_rsolid(_body, _wing)
+        _wing = scad.extrude_rsolid(profile=_face, direction=(0, 0, 1), distance=WING_HEIGHT)
+        _body = scad.cut_rsolid(_body, _wing)
     after = _body
     return (after,)
 ```
 
 Option B:
 ```python
-def step(BODY_HALF, WING_DIAG, WING_FRONT, WING_HALF, WING_HEIGHT, WING_START, before):
+def step(BODY_HALF, BORE_STOP, WING_DIAG, WING_FRONT, WING_HALF, WING_HEIGHT, WING_START, before):
     _body = before
     for _side in (-1, 1):
-        _points = [(WING_DIAG + BODY_HALF, _side * BODY_HALF), (WING_FRONT, _side * BODY_HALF), (WING_FRONT, _side * WING_HALF), (WING_DIAG + WING_HALF, _side * WING_HALF)]
+        _points = [(WING_DIAG + BORE_STOP, _side * BODY_HALF), (WING_FRONT, _side * BODY_HALF), (WING_FRONT, _side * WING_HALF), (WING_DIAG + WING_HALF, _side * WING_HALF)]
         _face = polygon_face(name=f'wing_{_side}', points=_points, origin=(0, 0, WING_START), x_axis=(1, 0, 0), y_axis=(0, 1, 0))
         _wing = scad.extrude_rsolid(profile=_face, direction=(0, 0, 1), distance=WING_HEIGHT)
         _body = scad.union_rsolid(_body, _wing)
@@ -114,18 +114,18 @@ def step(BODY_HALF, WING_DIAG, WING_FRONT, WING_HALF, WING_HEIGHT, WING_START, b
     for _side in (-1, 1):
         _points = [(WING_DIAG + BODY_HALF, _side * BODY_HALF), (WING_FRONT, _side * BODY_HALF), (WING_FRONT, _side * WING_HALF), (WING_DIAG + WING_HALF, _side * WING_HALF)]
         _face = polygon_face(name=f'wing_{_side}', points=_points, origin=(0, 0, WING_START), x_axis=(1, 0, 0), y_axis=(0, 1, 0))
-        _wing = scad.extrude_rsolid(profile=_face, direction=(0, 0, 1), distance=WING_HEIGHT)
-        _body = scad.cut_rsolid(_body, _wing)
+        _wing = scad.extrude_rsolid(profile=_face, direction=(0, 0, -1), distance=WING_HEIGHT)
+        _body = scad.union_rsolid(_body, _wing)
     after = _body
     return (after,)
 ```
 
 Option D:
 ```python
-def step(BODY_HALF, BORE_STOP, WING_DIAG, WING_FRONT, WING_HALF, WING_HEIGHT, WING_START, before):
+def step(BODY_HALF, WING_DIAG, WING_FRONT, WING_HALF, WING_HEIGHT, WING_START, before):
     _body = before
     for _side in (-1, 1):
-        _points = [(WING_DIAG + BORE_STOP, _side * BODY_HALF), (WING_FRONT, _side * BODY_HALF), (WING_FRONT, _side * WING_HALF), (WING_DIAG + WING_HALF, _side * WING_HALF)]
+        _points = [(WING_DIAG + BODY_HALF, _side * BODY_HALF), (WING_FRONT, _side * BODY_HALF), (WING_FRONT, _side * WING_HALF), (WING_DIAG + WING_HALF, _side * WING_HALF)]
         _face = polygon_face(name=f'wing_{_side}', points=_points, origin=(0, 0, WING_START), x_axis=(1, 0, 0), y_axis=(0, 1, 0))
         _wing = scad.extrude_rsolid(profile=_face, direction=(0, 0, 1), distance=WING_HEIGHT)
         _body = scad.union_rsolid(_body, _wing)

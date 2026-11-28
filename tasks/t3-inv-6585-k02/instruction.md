@@ -92,14 +92,14 @@ def polygon_face(name, points, level):
     return scad.make_face_from_sketch_rface(sketch=_s, profile="e0", require_fully_constrained=True)
 ```
 
-Image 1 shows `before`, image 2 shows `after`. Each image shows the part in three panels: two opposite isometric views (left: camera at +X,-Y,+Z; middle: camera at -X,+Y,-Z; Z up) and an X-ray wireframe from the left view's direction (visible edges solid, hidden edges dashed). All images in this question share the same scale and framing.
+Image 1 shows `before`, image 2 shows `after`. Each image shows the part in four panels: two opposite isometric views (camera at +X,-Y,+Z, then at -X,+Y,-Z; Z up), an X-ray wireframe from the first view's direction (visible edges solid, hidden edges dashed), and a DETAIL panel that zooms on the orange box drawn in one of the views. All images in this question share the same scale, framing and zoom box.
 
 Which operation turns `before` into `after`?
 
 Option A:
 ```python
-def step(FLANGE_H, FLARE, HALF_X, HALF_Z, before):
-    _face = polygon_face(name='flange_section', points=[(-HALF_X, -HALF_Z), (HALF_X, -HALF_Z), (HALF_X, HALF_Z), (-HALF_X, HALF_Z)], level=0.0)
+def step(FLANGE_H, FLARE, GROOVE_X, HALF_X, HALF_Z, before):
+    _face = polygon_face(name='flange_section', points=[(-HALF_X, -HALF_Z), (HALF_X, -HALF_Z), (HALF_X, GROOVE_X), (-HALF_X, HALF_Z)], level=0.0)
     _rim = scad.extrude_taper_rsolid(profile=_face, vector=(0.0, FLANGE_H, 0.0), taper=-FLARE)
     after = scad.union_rsolid(before, _rim)
     return (after,)
@@ -116,8 +116,8 @@ def step(FLANGE_H, FLARE, HALF_X, HALF_Z, before):
 
 Option C:
 ```python
-def step(FLANGE_H, FLARE, GROOVE_X, HALF_X, HALF_Z, before):
-    _face = polygon_face(name='flange_section', points=[(-HALF_X, -HALF_Z), (HALF_X, -HALF_Z), (HALF_X, GROOVE_X), (-HALF_X, HALF_Z)], level=0.0)
+def step(FLANGE_H, FLARE, HALF_X, HALF_Z, before):
+    _face = polygon_face(name='flange_section', points=[(-HALF_X, -HALF_Z), (HALF_X, -HALF_Z), (HALF_X, HALF_Z), (-HALF_X, HALF_Z)], level=0.0)
     _rim = scad.extrude_taper_rsolid(profile=_face, vector=(0.0, FLANGE_H, 0.0), taper=-FLARE)
     after = scad.union_rsolid(before, _rim)
     return (after,)
@@ -126,7 +126,7 @@ def step(FLANGE_H, FLARE, GROOVE_X, HALF_X, HALF_Z, before):
 Option D:
 ```python
 def step(DEPTH, FLANGE_H, FLARE, HALF_X, HALF_Z, before):
-    _face = polygon_face(name='flange_section', points=[(-HALF_X, -HALF_Z), (DEPTH, -HALF_Z), (HALF_X, HALF_Z), (-HALF_X, HALF_Z)], level=0.0)
+    _face = polygon_face(name='flange_section', points=[(-DEPTH, -HALF_Z), (HALF_X, -HALF_Z), (HALF_X, HALF_Z), (-HALF_X, HALF_Z)], level=0.0)
     _rim = scad.extrude_taper_rsolid(profile=_face, vector=(0.0, FLANGE_H, 0.0), taper=-FLARE)
     after = scad.union_rsolid(before, _rim)
     return (after,)

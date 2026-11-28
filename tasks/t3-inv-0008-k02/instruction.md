@@ -44,7 +44,7 @@ def polygon_face(name, points, plane):
     return scad.make_face_from_sketch_rface(sketch=_s, profile="e0", require_fully_constrained=True)
 ```
 
-Image 1 shows `before`, image 2 shows `after`. Each image shows the part in three panels: two opposite isometric views (left: camera at +X,-Y,+Z; middle: camera at -X,+Y,-Z; Z up) and an X-ray wireframe from the left view's direction (visible edges solid, hidden edges dashed). All images in this question share the same scale and framing.
+Image 1 shows `before`, image 2 shows `after`. Each image shows the part in four panels: two opposite isometric views (camera at +X,-Y,+Z, then at -X,+Y,-Z; Z up), an X-ray wireframe from the first view's direction (visible edges solid, hidden edges dashed), and a DETAIL panel that zooms on the orange box drawn in one of the views. All images in this question share the same scale, framing and zoom box.
 
 Which operation turns `before` into `after`?
 
@@ -56,8 +56,8 @@ def step(PITCH_R, THICKNESS, WINDOW_AF, before):
     _points = ((_r, 0.0), (_r / 2, _apothem), (-_r / 2, _apothem), (-_r, 0.0), (-_r / 2, -_apothem), (_r / 2, -_apothem))
     _face = polygon_face(name='hexagonal_window', points=_points, plane={'origin': (0.0, PITCH_R, -THICKNESS / 2 - 2.0), 'x_axis': (1.0, 0.0, 0.0), 'y_axis': (0.0, 1.0, 0.0)})
     _tool = scad.extrude_rsolid(profile=_face, direction=(0.0, 0.0, 1.0), distance=THICKNESS + 4.0)
-    _tools = scad.radial_pattern_rsolidlist(shape=_tool, center=(0.0, 0.0, 0.0), axis=(0.0, 0.0, 1.0), count=6, total_rotation_angle=360.0)
-    after = scad.union_rsolid(before, _tools)
+    _tools = scad.radial_pattern_rsolidlist(shape=_tool, center=(0.0, 0.0, 0.0), axis=(0.0, 0.0, 1.0), count=6, total_rotation_angle=612.0)
+    after = scad.cut_rsolid(before, _tools)
     return (after,)
 ```
 
@@ -69,7 +69,7 @@ def step(PITCH_R, THICKNESS, WINDOW_AF, before):
     _points = ((_r, 0.0), (_r / 2, _apothem), (-_r / 2, _apothem), (-_r, 0.0), (-_r / 2, -_apothem), (_r / 2, -_apothem))
     _face = polygon_face(name='hexagonal_window', points=_points, plane={'origin': (0.0, PITCH_R, -THICKNESS / 2 - 2.0), 'x_axis': (1.0, 0.0, 0.0), 'y_axis': (0.0, 1.0, 0.0)})
     _tool = scad.extrude_rsolid(profile=_face, direction=(0.0, 0.0, 1.0), distance=THICKNESS + 4.0)
-    _tools = scad.radial_pattern_rsolidlist(shape=_tool, center=(0.0, 0.0, 0.0), axis=(0.0, 0.0, 1.0), count=6, total_rotation_angle=612.0)
+    _tools = scad.radial_pattern_rsolidlist(shape=_tool, center=(0.0, 0.0, 0.0), axis=(0.0, 0.0, 1.0), count=6, total_rotation_angle=360.0)
     after = scad.cut_rsolid(before, _tools)
     return (after,)
 ```
@@ -96,7 +96,7 @@ def step(PITCH_R, THICKNESS, WINDOW_AF, before):
     _face = polygon_face(name='hexagonal_window', points=_points, plane={'origin': (0.0, PITCH_R, -THICKNESS / 2 - 2.0), 'x_axis': (1.0, 0.0, 0.0), 'y_axis': (0.0, 1.0, 0.0)})
     _tool = scad.extrude_rsolid(profile=_face, direction=(0.0, 0.0, 1.0), distance=THICKNESS + 4.0)
     _tools = scad.radial_pattern_rsolidlist(shape=_tool, center=(0.0, 0.0, 0.0), axis=(0.0, 0.0, 1.0), count=6, total_rotation_angle=360.0)
-    after = scad.cut_rsolid(before, _tools)
+    after = scad.union_rsolid(before, _tools)
     return (after,)
 ```
 

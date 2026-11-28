@@ -34,12 +34,13 @@ TOOLS = Path(__file__).resolve().parent
 BOOL_SWAP = {"cut_rsolid": "union_rsolid", "union_rsolid": "cut_rsolid"}
 MIN_STEPS = 5          # case must have a long enough operation chain
 DEDUP_DIST = 0.08      # shape-signature distance below which two cases are near duplicates
-VIS_DIFF = 0.004       # min fraction of changed pixels for a change to count as visible
-VIS_DIFF_MODIFY = 0.0015  # fillets / chamfers change little area; lower bar for role "modify"
-
-
-def vis_threshold(role):
-    return VIS_DIFF_MODIFY if role == "modify" else VIS_DIFF
+# A difference must be visible to a person, not just to a pixel counter. Checked on the
+# shaded panels (VIEW 1, VIEW 2, DETAIL) at CHECK_PX: changed pixels, minus line shifts of
+# ~1-2 px (morphological opening), must leave a connected region of PERCEPT_MIN of a panel.
+CHECK_PX = 192
+PERCEPT_MIN = 0.006
+VOX_RES = 128          # voxel grid for the geometric check and the zoom box
+GEOM_IOU_MAX = 0.995   # a distractor must differ from the answer by > 0.5% of volume
 MAX_VARIANTS = 8       # code variants tried per step
 VARIANT_TIMEOUT = 60   # s; an edited constraint/parameter can send the solver into a very long run
 MAX_CAND_STEPS = 8     # steps per case that get variants (chosen by volume change, mixed roles)
@@ -296,11 +297,6 @@ def worker(model_py, features_json, out_dir, seed=0):
 
 # ----------------------------------------------------------------------------- main
 
-def pixel_diff(a, b):
-    a, b = np.asarray(a, float) / 255, np.asarray(b, float) / 255
-    return float((np.abs(a - b).max(axis=2) > 0.08).mean())
-
-
 def feature(r):
     """Shape signature (bbox proportions, face count, face-type mix) used for de-duplication."""
     size = np.sort([float(r["size_x"]), float(r["size_y"]), float(r["size_z"])])[::-1]
@@ -372,10 +368,53 @@ def run_worker(args, max_restarts=30):
     return cid, "fail: too many restarts"
 
 
+def perceptible(a, b):
+    """Largest connected region of visible change between two check renders, as a fraction
+    of one panel, max over panels. Line shifts of 1-2 px are removed by an opening."""
+    from scipy import ndimage as ndi
+    A, B = np.asarray(a, float) / 255, np.asarray(b, float) / 255
+    n = A.shape[1] // A.shape[0]
+    m = ndi.binary_opening(np.abs(A - B).max(axis=2) > 0.08, structure=np.ones((3, 3)))
+    best = 0.0
+    for k in range(n):
+        p = m[:, k * A.shape[0]:(k + 1) * A.shape[0]]
+        if p.any():
+            lab, _ = ndi.label(p)
+            best = max(best, np.bincount(lab.ravel())[1:].max() / p.size)
+    return float(best)
+
+
+def voxel_grids(paths, bounds):
+    """Occupancy grids of several STEP files on one VOX_RES grid (single process)."""
+    from harbor_grade import load, solids, triangles, voxelize
+    lo, hi = bounds
+    h = float((hi - lo).max()) / VOX_RES
+    origin = lo - h
+    dims = tuple(int(x) for x in np.ceil((hi - lo) / h).astype(int) + 2)
+    grids = {}
+    for key, p in paths.items():
+        shape = load(p)
+        grids[key] = voxelize([triangles(sd, 0.25 * h) for sd in solids(shape)], origin, h, dims, None)
+    return grids, origin, h
+
+
+def zoom_box(change, origin, h, bounds):
+    """3D box around changed voxels, padded, at least 12% of the part's diagonal."""
+    idx = np.argwhere(change)
+    lo = origin + idx.min(axis=0) * h
+    hi = origin + (idx.max(axis=0) + 1) * h
+    diag = float(np.linalg.norm(bounds[1] - bounds[0]))
+    size = np.maximum(hi - lo, 1e-9)
+    pad = np.maximum(0.2 * size, 0.04 * diag)
+    lo, hi = lo - pad, hi + pad
+    c, half = (lo + hi) / 2, np.maximum((hi - lo) / 2, 0.06 * diag)
+    return np.array([c - half, c + half])
+
+
 def build_case(cid, work, states, out):
     """Render, validate and pick 2-3 steps for one case. Saves before / after / distractor
-    renders and returns one record per step; answer positions are assigned globally in main."""
-    from PIL import Image, ImageDraw, ImageFont
+    renders (with a DETAIL zoom panel) and returns one record per step; answer positions
+    are assigned globally in main."""
     sys.path.insert(0, str(TOOLS))
     from render_views import render_dual, load_render_mesh
     meta = json.loads((work / "steps.json").read_text())
@@ -391,41 +430,43 @@ def build_case(cid, work, states, out):
         ms = [mesh(p)[0] for p in paths]
         return np.array([np.min([m.bounds[0] for m in ms], axis=0), np.max([m.bounds[1] for m in ms], axis=0)])
 
-    # visible change of every candidate step first (2 renders each), largest first
-    steps = []
+    evaluated = []
     for st in meta["steps"]:
-        k = st["k"]
-        b = frame([state[k - 1], state[k]])
-        change = pixel_diff(render_dual(mesh(state[k - 1]), b, 160, label=False),
-                            render_dual(mesh(state[k]), b, 160, label=False))
-        if change >= vis_threshold(st["role"]):
-            steps.append((change, st))
-    steps.sort(key=lambda x: -x[0])
-
-    cands, roles = [], set()
-    for change, st in steps:
-        if len(cands) >= 3:
-            break
-        if st["role"] in roles and len(steps) - steps.index((change, st)) > 3 - len(cands):
-            continue  # try other roles first while enough steps remain
         k, d = st["k"], work / st["dir"]
         files = {"before": state[k - 1], "after": state[k]}
         files.update({v["file"]: d / v["file"] for v in st["variants"]})
         bounds = frame(files.values())
-        small = {key: render_dual(mesh(p), bounds, 160, label=False) for key, p in files.items()}
-        thr = vis_threshold(st["role"])
+        grids, origin, h = voxel_grids(files, bounds)
+        change = grids["before"] ^ grids["after"]
+        if not change.any():
+            continue  # the operation changes less than one voxel
+        roi = zoom_box(change, origin, h, bounds)
+        # zoom from whichever view shows the operation better
+        views = []
+        for vi in (0, 1):
+            imgs = {key: render_dual(mesh(files[key]), bounds, CHECK_PX, label=False, xray=False, detail=(vi, roi))
+                    for key in ("before", "after")}
+            views.append((perceptible(imgs["before"], imgs["after"]), vi))
+        change_vis, vi = max(views)
+        if change_vis < PERCEPT_MIN:
+            continue
+        small = {key: render_dual(mesh(p), bounds, CHECK_PX, label=False, xray=False, detail=(vi, roi))
+                 for key, p in files.items()}
+        a = grids["after"]
         chosen = []
-        for v in sorted(st["variants"], key=lambda v: -pixel_diff(small[v["file"]], small["after"])):
-            img = small[v["file"]]
-            if pixel_diff(img, small["after"]) < thr:
+        for v in sorted(st["variants"], key=lambda v: -perceptible(small[v["file"]], small["after"])):
+            g = grids[v["file"]]
+            union = np.count_nonzero(a | g)
+            if union == 0 or np.count_nonzero(a & g) / union > GEOM_IOU_MAX:
+                continue  # not a real change of shape
+            if perceptible(small[v["file"]], small["after"]) < PERCEPT_MIN:
                 continue
-            if any(pixel_diff(img, small[c["file"]]) < thr for c in chosen):
+            if any(perceptible(small[v["file"]], small[c["file"]]) < PERCEPT_MIN for c in chosen):
                 continue
             if v["code"] == st["code"] or any(v["code"] == c["code"] for c in chosen):
                 continue
             chosen.append(v)
-        # prefer distinct kinds among the 3 distractors
-        kinds = []
+        kinds = []  # prefer distinct kinds among the 3 distractors
         for v in chosen:
             if v["kind"] not in [c["kind"] for c in kinds]:
                 kinds.append(v)
@@ -434,11 +475,23 @@ def build_case(cid, work, states, out):
                 break
             if v not in kinds:
                 kinds.append(v)
-        if len(kinds) < 3:
-            continue
-        cands.append({"st": st, "change": change, "distractors": kinds[:3], "files": files, "bounds": bounds})
-        roles.add(st["role"])
-    picked = sorted(cands, key=lambda c: c["st"]["k"])
+        if len(kinds) >= 3:
+            evaluated.append({"st": st, "change": change_vis, "distractors": kinds[:3], "files": files,
+                              "bounds": bounds, "detail": (vi, roi)})
+
+    # 2-3 steps: most visible operations first, one per role while possible
+    evaluated.sort(key=lambda c: -c["change"])
+    picked, roles = [], set()
+    for c in evaluated:
+        if len(picked) < 3 and c["st"]["role"] not in roles:
+            picked.append(c)
+            roles.add(c["st"]["role"])
+    for c in evaluated:
+        if len(picked) >= 3:
+            break
+        if c not in picked:
+            picked.append(c)
+    picked.sort(key=lambda c: c["st"]["k"])
     if len(picked) < 2:
         return []
 
@@ -448,23 +501,26 @@ def build_case(cid, work, states, out):
         st, k = c["st"], c["st"]["k"]
         d = out / cid / f"k{k:02d}"
         d.mkdir(parents=True, exist_ok=True)
-        render_dual(mesh(c["files"]["before"]), c["bounds"], 384).save(d / "before.png")
-        render_dual(mesh(c["files"]["after"]), c["bounds"], 384).save(d / "after.png")
+        render = lambda key: render_dual(mesh(c["files"][key]), c["bounds"], 384, detail=c["detail"])
+        render("before").save(d / "before.png")
+        render("after").save(d / "after.png")
         dis = []
         for v in c["distractors"]:
             tile = d / f"opt_{Path(v['file']).stem}.png"
-            render_dual(mesh(c["files"][v["file"]]), c["bounds"], 384).save(tile)
+            render(v["file"]).save(tile)
             dis.append({"tile": str(tile), "code": v["code"], "kind": v["kind"], "edit": v["edit"]})
         ctx_k = ctx + ("\n\n# helper functions\n" + "\n\n".join(st["helpers"]) if st["helpers"] else "")
         records.append({"case": cid, "step": k, "role": st["role"], "feature": st["slug"], "dir": str(d),
-                        "ctx": ctx_k, "code": st["code"], "distractors": dis})
+                        "ctx": ctx_k, "code": st["code"], "distractors": dis,
+                        "visibility": round(c["change"], 4)})
     return records
 
 
-VIEWS_TEXT = ("Each image shows the part in three panels: two opposite isometric views (left: camera at "
-              "+X,-Y,+Z; middle: camera at -X,+Y,-Z; Z up) and an X-ray wireframe from the left view's "
-              "direction (visible edges solid, hidden edges dashed). All images in this question share "
-              "the same scale and framing.")
+VIEWS_TEXT = ("Each image shows the part in four panels: two opposite isometric views (camera at "
+              "+X,-Y,+Z, then at -X,+Y,-Z; Z up), an X-ray wireframe from the first view's direction "
+              "(visible edges solid, hidden edges dashed), and a DETAIL panel that zooms on the orange "
+              "box drawn in one of the views. All images in this question share the same scale, "
+              "framing and zoom box.")
 API_TEXT = ("The code uses the SimpleCADAPI Python SDK (`scad`); `before` is the solid before this "
             "operation and the function returns the new solid `after`.")
 

@@ -36,7 +36,7 @@ def _(small_edge_rounds):
     return (model,)
 ```
 
-Image 1 shows `before`, image 2 shows `after`. Each image shows the part in three panels: two opposite isometric views (left: camera at +X,-Y,+Z; middle: camera at -X,+Y,-Z; Z up) and an X-ray wireframe from the left view's direction (visible edges solid, hidden edges dashed). All images in this question share the same scale and framing.
+Image 1 shows `before`, image 2 shows `after`. Each image shows the part in four panels: two opposite isometric views (camera at +X,-Y,+Z, then at -X,+Y,-Z; Z up), an X-ray wireframe from the first view's direction (visible edges solid, hidden edges dashed), and a DETAIL panel that zooms on the orange box drawn in one of the views. All images in this question share the same scale, framing and zoom box.
 
 Which operation turns `before` into `after`?
 
@@ -47,11 +47,22 @@ def step(LENGTH, PITCH, POST_H, POST_R, SEAT_T, SEAT_Z, WIDTH, before):
     for _y, _angle in (((LENGTH - PITCH) / 2, 90), ((LENGTH + PITCH) / 2, -90)):
         _post = scad.make_cylinder_rsolid(radius=POST_R, height=POST_H, bottom_face_center=(WIDTH / 2, _y, SEAT_Z + SEAT_T), axis=(0, 0, 1))
         _tools.append(scad.rotate_shape(shape=_post, angle=_angle, axis=(0, 0, 1), origin=(WIDTH / 2, _y, 0)))
-    after = scad.union_rsolid(before, _tools)
+    after = scad.cut_rsolid(before, _tools)
     return (after,)
 ```
 
 Option B:
+```python
+def step(LENGTH, PITCH, POST_H, POST_R, SEAT_T, SEAT_Z, WIDTH, before):
+    _tools = []
+    for _y, _angle in (((LENGTH - PITCH) / 2, 90), ((LENGTH + PITCH) / 2, -90)):
+        _post = scad.make_cylinder_rsolid(radius=POST_R, height=POST_H, bottom_face_center=(WIDTH / 2, _y, SEAT_Z + SEAT_T), axis=(0, 0, 1))
+        _tools.append(scad.rotate_shape(shape=_post, angle=_angle, axis=(0, 0, 1), origin=(WIDTH / 2, _y, 0)))
+    after = scad.union_rsolid(before, _tools)
+    return (after,)
+```
+
+Option C:
 ```python
 def step(LENGTH, PITCH, POST_H, POST_R, SEAT_T, SEAT_Z, SLOT_Z, WIDTH, before):
     _tools = []
@@ -62,23 +73,12 @@ def step(LENGTH, PITCH, POST_H, POST_R, SEAT_T, SEAT_Z, SLOT_Z, WIDTH, before):
     return (after,)
 ```
 
-Option C:
-```python
-def step(LENGTH, PITCH, POST_H, REAR_DX, SEAT_T, SEAT_Z, WIDTH, before):
-    _tools = []
-    for _y, _angle in (((LENGTH - PITCH) / 2, 90), ((LENGTH + PITCH) / 2, -90)):
-        _post = scad.make_cylinder_rsolid(radius=REAR_DX, height=POST_H, bottom_face_center=(WIDTH / 2, _y, SEAT_Z + SEAT_T), axis=(0, 0, 1))
-        _tools.append(scad.rotate_shape(shape=_post, angle=_angle, axis=(0, 0, 1), origin=(WIDTH / 2, _y, 0)))
-    after = scad.union_rsolid(before, _tools)
-    return (after,)
-```
-
 Option D:
 ```python
-def step(LENGTH, PITCH, POST_H, POST_R, SEAT_T, SEAT_Z, WIDTH, before):
+def step(FIN_TOP, LENGTH, PITCH, POST_H, POST_R, SEAT_T, SEAT_Z, WIDTH, before):
     _tools = []
-    for _y, _angle in (((LENGTH - PITCH) / 2, 90), ((LENGTH + PITCH) / 2, -90)):
-        _post = scad.make_cylinder_rsolid(radius=POST_R, height=POST_H, bottom_face_center=(WIDTH / 2, _y, SEAT_Z + SEAT_T), axis=(0, 0, -1))
+    for _y, _angle in (((LENGTH - PITCH) / 2, 90), ((LENGTH + FIN_TOP) / 2, -90)):
+        _post = scad.make_cylinder_rsolid(radius=POST_R, height=POST_H, bottom_face_center=(WIDTH / 2, _y, SEAT_Z + SEAT_T), axis=(0, 0, 1))
         _tools.append(scad.rotate_shape(shape=_post, angle=_angle, axis=(0, 0, 1), origin=(WIDTH / 2, _y, 0)))
     after = scad.union_rsolid(before, _tools)
     return (after,)

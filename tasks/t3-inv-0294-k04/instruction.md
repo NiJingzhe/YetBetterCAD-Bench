@@ -26,7 +26,7 @@ def _(center_shaft):
     return (model,)
 ```
 
-Image 1 shows `before`, image 2 shows `after`. Each image shows the part in three panels: two opposite isometric views (left: camera at +X,-Y,+Z; middle: camera at -X,+Y,-Z; Z up) and an X-ray wireframe from the left view's direction (visible edges solid, hidden edges dashed). All images in this question share the same scale and framing.
+Image 1 shows `before`, image 2 shows `after`. Each image shows the part in four panels: two opposite isometric views (camera at +X,-Y,+Z, then at -X,+Y,-Z; Z up), an X-ray wireframe from the first view's direction (visible edges solid, hidden edges dashed), and a DETAIL panel that zooms on the orange box drawn in one of the views. All images in this question share the same scale, framing and zoom box.
 
 Which operation turns `before` into `after`?
 
@@ -48,10 +48,10 @@ def step(VANE_T, before):
     _s = scad.constrain_fix_rsketch(sketch=_s, target='p0')
     _face = scad.make_face_from_sketch_rface(sketch=_s, profile='e0')
     _vane = scad.extrude_rsolid(profile=_face, direction=(1.0, 0.0, 0.0), distance=VANE_T)
-    _vanes = scad.radial_pattern_rsolidlist(shape=_vane, center=(0.0, 0.0, 0.0), axis=(0.0, 0.0, 1.0), count=26, total_rotation_angle=345.0)
+    _vanes = scad.radial_pattern_rsolidlist(shape=_vane, center=(0.0, 0.0, 0.0), axis=(0.0, 0.0, 1.0), count=24, total_rotation_angle=345.0)
     _body = before
     for _vane in _vanes:
-        _body = scad.union_rsolid(_body, _vane)
+        _body = scad.cut_rsolid(_body, _vane)
     after = _body
     return (after,)
 ```
@@ -126,10 +126,10 @@ def step(VANE_T, before):
     _s = scad.constrain_fix_rsketch(sketch=_s, target='p0')
     _face = scad.make_face_from_sketch_rface(sketch=_s, profile='e0')
     _vane = scad.extrude_rsolid(profile=_face, direction=(1.0, 0.0, 0.0), distance=VANE_T)
-    _vanes = scad.radial_pattern_rsolidlist(shape=_vane, center=(0.0, 0.0, 0.0), axis=(0.0, 0.0, 1.0), count=24, total_rotation_angle=345.0)
+    _vanes = scad.radial_pattern_rsolidlist(shape=_vane, center=(0.0, 0.0, 0.0), axis=(0.0, 0.0, 1.0), count=24, total_rotation_angle=172.5)
     _body = before
     for _vane in _vanes:
-        _body = scad.cut_rsolid(_body, _vane)
+        _body = scad.union_rsolid(_body, _vane)
     after = _body
     return (after,)
 ```

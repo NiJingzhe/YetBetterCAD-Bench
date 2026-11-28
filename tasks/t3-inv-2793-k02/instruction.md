@@ -54,16 +54,16 @@ def trapezoid_section(name, origin, span, bottom, left_top, right_top):
     return scad.make_face_from_sketch_rface(sketch=_s, profile="e0", require_fully_constrained=True)
 ```
 
-Image 1 shows `before`, image 2 shows `after`. Each image shows the part in three panels: two opposite isometric views (left: camera at +X,-Y,+Z; middle: camera at -X,+Y,-Z; Z up) and an X-ray wireframe from the left view's direction (visible edges solid, hidden edges dashed). All images in this question share the same scale and framing.
+Image 1 shows `before`, image 2 shows `after`. Each image shows the part in four panels: two opposite isometric views (camera at +X,-Y,+Z, then at -X,+Y,-Z; Z up), an X-ray wireframe from the first view's direction (visible edges solid, hidden edges dashed), and a DETAIL panel that zooms on the orange box drawn in one of the views. All images in this question share the same scale, framing and zoom box.
 
 Which operation turns `before` into `after`?
 
 Option A:
 ```python
-def step(DEPTH, SHOULDER, SLOPE, TOP, WIDTH, before):
+def step(BASE_RADIUS, DEPTH, SHOULDER, SLOPE, TOP, WIDTH, before):
     _face = trapezoid_section(name='inclined_blank', origin=(-WIDTH / 2, 0.0, 0.0), span=DEPTH, bottom=SHOULDER, left_top=TOP - DEPTH * SLOPE, right_top=TOP)
-    _upper = scad.extrude_rsolid(profile=_face, direction=(1.0, 0.0, 0.0), distance=WIDTH)
-    after = scad.cut_rsolid(before, _upper)
+    _upper = scad.extrude_rsolid(profile=_face, direction=(1.0, 0.0, 0.0), distance=BASE_RADIUS)
+    after = scad.union_rsolid(before, _upper)
     return (after,)
 ```
 
@@ -78,19 +78,19 @@ def step(DEPTH, SHOULDER, SLOPE, TOP, WIDTH, before):
 
 Option C:
 ```python
-def step(BASE_RADIUS, DEPTH, SHOULDER, SLOPE, TOP, WIDTH, before):
-    _face = trapezoid_section(name='inclined_blank', origin=(-WIDTH / 2, 0.0, 0.0), span=DEPTH, bottom=SHOULDER, left_top=TOP - DEPTH * SLOPE, right_top=TOP)
-    _upper = scad.extrude_rsolid(profile=_face, direction=(1.0, 0.0, 0.0), distance=BASE_RADIUS)
+def step(DEPTH, HOLE_SPACING, SHOULDER, SLOPE, TOP, WIDTH, before):
+    _face = trapezoid_section(name='inclined_blank', origin=(-WIDTH / 2, 0.0, 0.0), span=DEPTH, bottom=SHOULDER, left_top=HOLE_SPACING - DEPTH * SLOPE, right_top=TOP)
+    _upper = scad.extrude_rsolid(profile=_face, direction=(1.0, 0.0, 0.0), distance=WIDTH)
     after = scad.union_rsolid(before, _upper)
     return (after,)
 ```
 
 Option D:
 ```python
-def step(BASE_RADIUS, DEPTH, SHOULDER, SLOPE, TOP, WIDTH, before):
-    _face = trapezoid_section(name='inclined_blank', origin=(-BASE_RADIUS / 2, 0.0, 0.0), span=DEPTH, bottom=SHOULDER, left_top=TOP - DEPTH * SLOPE, right_top=TOP)
+def step(DEPTH, SHOULDER, SLOPE, TOP, WIDTH, before):
+    _face = trapezoid_section(name='inclined_blank', origin=(-WIDTH / 2, 0.0, 0.0), span=DEPTH, bottom=SHOULDER, left_top=TOP - DEPTH * SLOPE, right_top=TOP)
     _upper = scad.extrude_rsolid(profile=_face, direction=(1.0, 0.0, 0.0), distance=WIDTH)
-    after = scad.union_rsolid(before, _upper)
+    after = scad.cut_rsolid(before, _upper)
     return (after,)
 ```
 

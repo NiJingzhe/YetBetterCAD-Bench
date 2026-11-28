@@ -81,7 +81,7 @@ def polygon_face(name, points, origin, x_axis, y_axis):
     return scad.make_face_from_sketch_rface(sketch=_s, profile="e0", require_fully_constrained=True)
 ```
 
-Image 1 shows `before`, image 2 shows `after`. Each image shows the part in three panels: two opposite isometric views (left: camera at +X,-Y,+Z; middle: camera at -X,+Y,-Z; Z up) and an X-ray wireframe from the left view's direction (visible edges solid, hidden edges dashed). All images in this question share the same scale and framing.
+Image 1 shows `before`, image 2 shows `after`. Each image shows the part in four panels: two opposite isometric views (camera at +X,-Y,+Z, then at -X,+Y,-Z; Z up), an X-ray wireframe from the first view's direction (visible edges solid, hidden edges dashed), and a DETAIL panel that zooms on the orange box drawn in one of the views. All images in this question share the same scale, framing and zoom box.
 
 Which operation turns `before` into `after`?
 
@@ -94,7 +94,7 @@ def step(BACK_Y, HEIGHT, SIDE_DATUM, SIDE_TAPER, WIDTH, before):
     _tool = scad.extrude_rsolid(profile=_face, direction=(-_t / _norm, 1 / _norm, 0.0), distance=BACK_Y + HEIGHT)
     _body = scad.cut_rsolid(before, _tool)
     _other = scad.mirror_shape(shape=_tool, plane_origin=(WIDTH / 2, 0.0, 0.0), plane_normal=(1.0, 0.0, 0.0))
-    after = scad.union_rsolid(_body, _other)
+    after = scad.cut_rsolid(_body, _other)
     return (after,)
 ```
 
@@ -105,9 +105,9 @@ def step(BACK_Y, HEIGHT, SIDE_DATUM, SIDE_TAPER, WIDTH, before):
     _norm = math.sqrt(1 + _t * _t)
     _face = polygon_face('outer_side_bevel', [(-HEIGHT, -HEIGHT), (SIDE_DATUM / _norm, -HEIGHT), (SIDE_DATUM / _norm, 0.0), (-HEIGHT, SIDE_DATUM + HEIGHT * _norm)], (HEIGHT * _t / _norm, -HEIGHT / _norm, 0.0), (1 / _norm, _t / _norm, 0.0), (0.0, 0.0, 1.0))
     _tool = scad.extrude_rsolid(profile=_face, direction=(-_t / _norm, 1 / _norm, 0.0), distance=BACK_Y + HEIGHT)
-    _body = scad.union_rsolid(before, _tool)
+    _body = scad.cut_rsolid(before, _tool)
     _other = scad.mirror_shape(shape=_tool, plane_origin=(WIDTH / 2, 0.0, 0.0), plane_normal=(1.0, 0.0, 0.0))
-    after = scad.cut_rsolid(_body, _other)
+    after = scad.union_rsolid(_body, _other)
     return (after,)
 ```
 
@@ -116,7 +116,7 @@ Option C:
 def step(BACK_Y, HEIGHT, SIDE_DATUM, SIDE_TAPER, WIDTH, before):
     _t = math.tan(math.radians(float(SIDE_TAPER)))
     _norm = math.sqrt(1 + _t * _t)
-    _face = polygon_face('outer_side_bevel', [(-HEIGHT, -HEIGHT), (SIDE_DATUM / _norm, -HEIGHT), (SIDE_DATUM / _norm, 0.0), (-HEIGHT, SIDE_DATUM + HEIGHT * _norm)], (HEIGHT * _t / _norm, -HEIGHT / _norm, 0.0), (1 / _norm, _t / _norm, 0.0), (0.0, 0.0, 1.0))
+    _face = polygon_face('outer_side_bevel', [(-HEIGHT, -HEIGHT), (SIDE_DATUM / _norm, -HEIGHT), (SIDE_DATUM / _norm, 0.0), (-HEIGHT, SIDE_DATUM + HEIGHT * _norm)], (HEIGHT * _t / _norm, -HEIGHT / _norm, 0.0), (1 / _norm, _t / _norm, 0.0), (0.0, 0.0, -1.0))
     _tool = scad.extrude_rsolid(profile=_face, direction=(-_t / _norm, 1 / _norm, 0.0), distance=BACK_Y + HEIGHT)
     _body = scad.cut_rsolid(before, _tool)
     _other = scad.mirror_shape(shape=_tool, plane_origin=(WIDTH / 2, 0.0, 0.0), plane_normal=(1.0, 0.0, 0.0))
@@ -129,9 +129,9 @@ Option D:
 def step(BACK_Y, HEIGHT, SIDE_DATUM, SIDE_TAPER, WIDTH, before):
     _t = math.tan(math.radians(float(SIDE_TAPER)))
     _norm = math.sqrt(1 + _t * _t)
-    _face = polygon_face('outer_side_bevel', [(-HEIGHT, -HEIGHT), (SIDE_DATUM / _norm, -HEIGHT), (SIDE_DATUM / _norm, 0.0), (-HEIGHT, SIDE_DATUM + HEIGHT * _norm)], (HEIGHT * _t / _norm, -HEIGHT / _norm, 0.0), (1 / _norm, _t / _norm, 0.0), (0.0, 0.0, -1.0))
+    _face = polygon_face('outer_side_bevel', [(-HEIGHT, -HEIGHT), (SIDE_DATUM / _norm, -HEIGHT), (SIDE_DATUM / _norm, 0.0), (-HEIGHT, SIDE_DATUM + HEIGHT * _norm)], (HEIGHT * _t / _norm, -HEIGHT / _norm, 0.0), (1 / _norm, _t / _norm, 0.0), (0.0, 0.0, 1.0))
     _tool = scad.extrude_rsolid(profile=_face, direction=(-_t / _norm, 1 / _norm, 0.0), distance=BACK_Y + HEIGHT)
-    _body = scad.cut_rsolid(before, _tool)
+    _body = scad.union_rsolid(before, _tool)
     _other = scad.mirror_shape(shape=_tool, plane_origin=(WIDTH / 2, 0.0, 0.0), plane_normal=(1.0, 0.0, 0.0))
     after = scad.cut_rsolid(_body, _other)
     return (after,)

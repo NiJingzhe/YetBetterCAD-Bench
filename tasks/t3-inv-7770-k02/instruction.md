@@ -50,26 +50,26 @@ def turned_profile(name, points):
     return scad.revolve_rsolid(profile=_f, axis=(0.0, 1.0, 0.0), origin=(0.0, 0.0, 0.0), angle=360.0)
 ```
 
-Image 1 shows `before`, image 2 shows `after`. Each image shows the part in three panels: two opposite isometric views (left: camera at +X,-Y,+Z; middle: camera at -X,+Y,-Z; Z up) and an X-ray wireframe from the left view's direction (visible edges solid, hidden edges dashed). All images in this question share the same scale and framing.
+Image 1 shows `before`, image 2 shows `after`. Each image shows the part in four panels: two opposite isometric views (camera at +X,-Y,+Z, then at -X,+Y,-Z; Z up), an X-ray wireframe from the first view's direction (visible edges solid, hidden edges dashed), and a DETAIL panel that zooms on the orange box drawn in one of the views. All images in this question share the same scale, framing and zoom box.
 
 Which operation turns `before` into `after`?
 
 Option A:
 ```python
-def step(BASE_R, BODY_H, FLANGE_R, NECK_R, SLOT_TOP_Y, WALL_T, before):
+def step(BASE_R, BODY_H, FLANGE_R, NECK_R, WALL_T, before):
     _slope = (NECK_R - BASE_R) / BODY_H
     _inside = NECK_R - WALL_T * math.sqrt(1 + _slope * _slope)
-    _rim = turned_profile(name='flange_meridian', points=[(FLANGE_R, BODY_H), (SLOT_TOP_Y, BODY_H + WALL_T), (_inside + _slope * WALL_T, BODY_H + WALL_T), (_inside, BODY_H)])
+    _rim = turned_profile(name='flange_meridian', points=[(FLANGE_R, BODY_H), (FLANGE_R, BODY_H + WALL_T), (_inside + _slope * WALL_T, BODY_H + WALL_T), (_inside, BODY_H)])
     after = scad.union_rsolid(before, _rim)
     return (after,)
 ```
 
 Option B:
 ```python
-def step(BASE_R, BODY_H, FLANGE_R, NECK_R, SLOT_TOP_Y, WALL_T, before):
+def step(BASE_R, BODY_H, FLANGE_R, NECK_R, SLOT_STEP_Y, WALL_T, before):
     _slope = (NECK_R - BASE_R) / BODY_H
     _inside = NECK_R - WALL_T * math.sqrt(1 + _slope * _slope)
-    _rim = turned_profile(name='flange_meridian', points=[(SLOT_TOP_Y, BODY_H), (FLANGE_R, BODY_H + WALL_T), (_inside + _slope * WALL_T, BODY_H + WALL_T), (_inside, BODY_H)])
+    _rim = turned_profile(name='flange_meridian', points=[(FLANGE_R, BODY_H), (FLANGE_R, BODY_H + WALL_T), (_inside + _slope * WALL_T, SLOT_STEP_Y + WALL_T), (_inside, BODY_H)])
     after = scad.union_rsolid(before, _rim)
     return (after,)
 ```
@@ -80,17 +80,17 @@ def step(BASE_R, BODY_H, FLANGE_R, NECK_R, WALL_T, before):
     _slope = (NECK_R - BASE_R) / BODY_H
     _inside = NECK_R - WALL_T * math.sqrt(1 + _slope * _slope)
     _rim = turned_profile(name='flange_meridian', points=[(FLANGE_R, BODY_H), (FLANGE_R, BODY_H + WALL_T), (_inside + _slope * WALL_T, BODY_H + WALL_T), (_inside, BODY_H)])
-    after = scad.union_rsolid(before, _rim)
+    after = scad.cut_rsolid(before, _rim)
     return (after,)
 ```
 
 Option D:
 ```python
-def step(BASE_R, BODY_H, FLANGE_R, NECK_R, WALL_T, before):
+def step(BASE_R, BODY_H, FLANGE_R, NECK_R, SLOT_TOP_Y, WALL_T, before):
     _slope = (NECK_R - BASE_R) / BODY_H
     _inside = NECK_R - WALL_T * math.sqrt(1 + _slope * _slope)
-    _rim = turned_profile(name='flange_meridian', points=[(FLANGE_R, BODY_H), (FLANGE_R, BODY_H + WALL_T), (_inside + _slope * WALL_T, BODY_H + WALL_T), (_inside, BODY_H)])
-    after = scad.cut_rsolid(before, _rim)
+    _rim = turned_profile(name='flange_meridian', points=[(FLANGE_R, BODY_H), (SLOT_TOP_Y, BODY_H + WALL_T), (_inside + _slope * WALL_T, BODY_H + WALL_T), (_inside, BODY_H)])
+    after = scad.union_rsolid(before, _rim)
     return (after,)
 ```
 

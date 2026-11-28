@@ -72,7 +72,7 @@ def polygon_face(name, plane, points):
     return scad.make_face_from_sketch_rface(sketch=_s, profile="e0", require_fully_constrained=True)
 ```
 
-Image 1 shows `before`, image 2 shows `after`. Each image shows the part in three panels: two opposite isometric views (left: camera at +X,-Y,+Z; middle: camera at -X,+Y,-Z; Z up) and an X-ray wireframe from the left view's direction (visible edges solid, hidden edges dashed). All images in this question share the same scale and framing.
+Image 1 shows `before`, image 2 shows `after`. Each image shows the part in four panels: two opposite isometric views (camera at +X,-Y,+Z, then at -X,+Y,-Z; Z up), an X-ray wireframe from the first view's direction (visible edges solid, hidden edges dashed), and a DETAIL panel that zooms on the orange box drawn in one of the views. All images in this question share the same scale, framing and zoom box.
 
 Which operation turns `before` into `after`?
 
@@ -113,7 +113,7 @@ def step(CORNER_R, ELBOW_Z, FLANGE_T, MOUNT_Y, MOUNT_Z, PITCH, TOP_Z, WIDTH, bef
     _edges = []
     for _a, _b in ((_lower_left, _top), (_lower_right, _top), (_lower_left, _lower_right)):
         _edges.extend(_a.shared_boundary(_b, to_kind='edge').exactly(1).resolve(_triangle))
-    _rounded = scad.fillet_rsolid(solid=_triangle, edges=_edges, radius=CORNER_R)
+    _rounded = scad.chamfer_rsolid(solid=_triangle, edges=_edges, distance=CORNER_R)
     _lower = scad.intersect_rsolid(before, _rounded)
     _web_face = polygon_face(name='continuing_diagonal_web', plane={'origin': (-WIDTH / 2, 0.0, 0.0), 'x_axis': (0.0, 1.0, 0.0), 'y_axis': (0.0, 0.0, 1.0)}, points=[(-FLANGE_T - 5.0, MOUNT_Z), (ELBOW_Z - MOUNT_Z, MOUNT_Z), (-FLANGE_T - 5.0, ELBOW_Z + FLANGE_T + 5.0)])
     _web_tool = scad.extrude_rsolid(profile=_web_face, direction=(1.0, 0.0, 0.0), distance=WIDTH)
@@ -137,7 +137,7 @@ def step(CORNER_R, ELBOW_Z, FLANGE_T, MOUNT_Y, MOUNT_Z, PITCH, TOP_Z, WIDTH, bef
     _edges = []
     for _a, _b in ((_lower_left, _top), (_lower_right, _top), (_lower_left, _lower_right)):
         _edges.extend(_a.shared_boundary(_b, to_kind='edge').exactly(1).resolve(_triangle))
-    _rounded = scad.chamfer_rsolid(solid=_triangle, edges=_edges, distance=CORNER_R)
+    _rounded = scad.fillet_rsolid(solid=_triangle, edges=_edges, radius=CORNER_R)
     _lower = scad.intersect_rsolid(before, _rounded)
     _web_face = polygon_face(name='continuing_diagonal_web', plane={'origin': (-WIDTH / 2, 0.0, 0.0), 'x_axis': (0.0, 1.0, 0.0), 'y_axis': (0.0, 0.0, 1.0)}, points=[(-FLANGE_T - 5.0, MOUNT_Z), (ELBOW_Z - MOUNT_Z, MOUNT_Z), (-FLANGE_T - 5.0, ELBOW_Z + FLANGE_T + 5.0)])
     _web_tool = scad.extrude_rsolid(profile=_web_face, direction=(1.0, 0.0, 0.0), distance=WIDTH)
@@ -163,12 +163,12 @@ def step(CORNER_R, ELBOW_Z, FLANGE_T, MOUNT_Y, MOUNT_Z, PITCH, TOP_Z, WIDTH, bef
         _edges.extend(_a.shared_boundary(_b, to_kind='edge').exactly(1).resolve(_triangle))
     _rounded = scad.fillet_rsolid(solid=_triangle, edges=_edges, radius=CORNER_R)
     _lower = scad.intersect_rsolid(before, _rounded)
-    _web_face = polygon_face(name='continuing_diagonal_web', plane={'origin': (-WIDTH / 2, 0.0, 0.0), 'x_axis': (0.0, 1.0, 0.0), 'y_axis': (0.0, 0.0, 1.0)}, points=[(-FLANGE_T - 5.0, MOUNT_Z), (ELBOW_Z - TOP_Z, MOUNT_Z), (-FLANGE_T - 5.0, ELBOW_Z + FLANGE_T + 5.0)])
+    _web_face = polygon_face(name='continuing_diagonal_web', plane={'origin': (-WIDTH / 2, 0.0, 0.0), 'x_axis': (0.0, 1.0, 0.0), 'y_axis': (0.0, 0.0, 1.0)}, points=[(-FLANGE_T - 5.0, MOUNT_Z), (ELBOW_Z - MOUNT_Z, MOUNT_Z), (-FLANGE_T - 5.0, ELBOW_Z + FLANGE_T + 5.0)])
     _web_tool = scad.extrude_rsolid(profile=_web_face, direction=(1.0, 0.0, 0.0), distance=WIDTH)
     _flange_tool = scad.make_box_rsolid(width=WIDTH * 2, height=FLANGE_T + 5.0, depth=WIDTH * 3, bottom_face_center=(0.0, -(FLANGE_T + 5.0) / 2, ELBOW_Z))
     _upper_tool = scad.union_rsolid(_web_tool, _flange_tool)
     _upper = scad.intersect_rsolid(before, _upper_tool)
-    after = scad.union_rsolid(_upper, _lower)
+    after = scad.cut_rsolid(_upper, _lower)
     return (after,)
 ```
 

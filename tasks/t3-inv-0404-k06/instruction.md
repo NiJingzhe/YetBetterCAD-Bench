@@ -75,7 +75,7 @@ def rectangle_face(name, x0, x1, y0, y1, z):
     return scad.make_face_from_sketch_rface(sketch=_s, profile="e0")
 ```
 
-Image 1 shows `before`, image 2 shows `after`. Each image shows the part in three panels: two opposite isometric views (left: camera at +X,-Y,+Z; middle: camera at -X,+Y,-Z; Z up) and an X-ray wireframe from the left view's direction (visible edges solid, hidden edges dashed). All images in this question share the same scale and framing.
+Image 1 shows `before`, image 2 shows `after`. Each image shows the part in four panels: two opposite isometric views (camera at +X,-Y,+Z, then at -X,+Y,-Z; Z up), an X-ray wireframe from the first view's direction (visible edges solid, hidden edges dashed), and a DETAIL panel that zooms on the orange box drawn in one of the views. All images in this question share the same scale, framing and zoom box.
 
 Which operation turns `before` into `after`?
 
@@ -90,8 +90,8 @@ def step(CX, END_SLOPE, LATCH_PITCH, LEDGE, PAD_TOP, RIM, SIDE_SLOPE, before):
 
 Option B:
 ```python
-def step(BACK_Y, BOTTOM, CX, END_SLOPE, LEDGE, PAD_TOP, RIM, SIDE_SLOPE, before):
-    _profiles = [rectangle_face(name='upper_cavity', x0=BOTTOM - 41.034 - LEDGE - _d * math.tan(math.radians(SIDE_SLOPE)), x1=CX + 41.0336 + LEDGE + _d * math.tan(math.radians(SIDE_SLOPE)), y0=-48.3987 - _d * math.tan(math.radians(END_SLOPE)), y1=BACK_Y, z=PAD_TOP + _d) for _d in (0, RIM - PAD_TOP + 5)]
+def step(BACK_Y, CX, END_SLOPE, LEDGE, PAD_TOP, RIM, SIDE_SLOPE, before):
+    _profiles = [rectangle_face(name='upper_cavity', x0=CX - 41.034 - LEDGE - _d * math.tan(math.radians(SIDE_SLOPE)), x1=CX + 41.0336 + LEDGE + _d * math.tan(math.radians(SIDE_SLOPE)), y0=-48.3987 - _d * math.tan(math.radians(END_SLOPE)), y1=BACK_Y, z=PAD_TOP + _d) for _d in (0, RIM - PAD_TOP + 5)]
     _tool = scad.loft_rsolid(profiles=[ql.wires().exactly(1).resolve(_f)[0] for _f in _profiles], ruled=True)
     after = scad.cut_rsolid(before, _tool)
     return (after,)
@@ -99,8 +99,8 @@ def step(BACK_Y, BOTTOM, CX, END_SLOPE, LEDGE, PAD_TOP, RIM, SIDE_SLOPE, before)
 
 Option C:
 ```python
-def step(BACK_Y, CX, END_SLOPE, LEDGE, PAD_TOP, RIM, SIDE_SLOPE, before):
-    _profiles = [rectangle_face(name='upper_cavity', x0=CX - 41.034 - LEDGE - _d * math.tan(math.radians(SIDE_SLOPE)), x1=CX + 41.0336 + LEDGE + _d * math.tan(math.radians(SIDE_SLOPE)), y0=-48.3987 - _d * math.tan(math.radians(END_SLOPE)), y1=BACK_Y, z=PAD_TOP + _d) for _d in (0, RIM - PAD_TOP + 5)]
+def step(BACK_Y, BOTTOM, CX, END_SLOPE, LEDGE, PAD_TOP, RIM, SIDE_SLOPE, before):
+    _profiles = [rectangle_face(name='upper_cavity', x0=CX - 41.034 - LEDGE - _d * math.tan(math.radians(SIDE_SLOPE)), x1=BOTTOM + 41.0336 + LEDGE + _d * math.tan(math.radians(SIDE_SLOPE)), y0=-48.3987 - _d * math.tan(math.radians(END_SLOPE)), y1=BACK_Y, z=PAD_TOP + _d) for _d in (0, RIM - PAD_TOP + 5)]
     _tool = scad.loft_rsolid(profiles=[ql.wires().exactly(1).resolve(_f)[0] for _f in _profiles], ruled=True)
     after = scad.cut_rsolid(before, _tool)
     return (after,)

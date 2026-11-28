@@ -56,7 +56,7 @@ def rotate_xy(point, angle):
     return (point[0] * math.cos(_a) - point[1] * math.sin(_a), point[0] * math.sin(_a) + point[1] * math.cos(_a))
 ```
 
-Image 1 shows `before`, image 2 shows `after`. Each image shows the part in three panels: two opposite isometric views (left: camera at +X,-Y,+Z; middle: camera at -X,+Y,-Z; Z up) and an X-ray wireframe from the left view's direction (visible edges solid, hidden edges dashed). All images in this question share the same scale and framing.
+Image 1 shows `before`, image 2 shows `after`. Each image shows the part in four panels: two opposite isometric views (camera at +X,-Y,+Z, then at -X,+Y,-Z; Z up), an X-ray wireframe from the first view's direction (visible edges solid, hidden edges dashed), and a DETAIL panel that zooms on the orange box drawn in one of the views. All images in this question share the same scale, framing and zoom box.
 
 Which operation turns `before` into `after`?
 
@@ -118,7 +118,7 @@ def step(PINION_BASE_R, PINION_H, TOOTH_ROUND, WHEEL_T, before):
     _s = scad.constrain_horizontal_rsketch(sketch=_s, line='e1')
     _s = scad.constrain_vertical_rsketch(sketch=_s, line='e21')
     _face = scad.make_face_from_sketch_rface(sketch=_s, profile='e0')
-    _boss = scad.extrude_rsolid(profile=_face, direction=(0.0, 0.0, -1.0), distance=PINION_H)
+    _boss = scad.extrude_rsolid(profile=_face, direction=(0.0, 0.0, 1.0), distance=PINION_H)
     after = scad.union_rsolid(before, _boss)
     return (after,)
 ```
@@ -245,7 +245,7 @@ def step(PINION_BASE_R, PINION_H, TOOTH_ROUND, WHEEL_T, before):
     _s = scad.constrain_vertical_rsketch(sketch=_s, line='e21')
     _face = scad.make_face_from_sketch_rface(sketch=_s, profile='e0')
     _boss = scad.extrude_rsolid(profile=_face, direction=(0.0, 0.0, 1.0), distance=PINION_H)
-    after = scad.union_rsolid(before, _boss)
+    after = scad.cut_rsolid(before, _boss)
     return (after,)
 ```
 

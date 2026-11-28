@@ -63,14 +63,14 @@ def orthogonal_face(name, points, plane):
     return scad.make_face_from_sketch_rface(sketch=_s, profile="e0", require_fully_constrained=True)
 ```
 
-Image 1 shows `before`, image 2 shows `after`. Each image shows the part in three panels: two opposite isometric views (left: camera at +X,-Y,+Z; middle: camera at -X,+Y,-Z; Z up) and an X-ray wireframe from the left view's direction (visible edges solid, hidden edges dashed). All images in this question share the same scale and framing.
+Image 1 shows `before`, image 2 shows `after`. Each image shows the part in four panels: two opposite isometric views (camera at +X,-Y,+Z, then at -X,+Y,-Z; Z up), an X-ray wireframe from the first view's direction (visible edges solid, hidden edges dashed), and a DETAIL panel that zooms on the orange box drawn in one of the views. All images in this question share the same scale, framing and zoom box.
 
 Which operation turns `before` into `after`?
 
 Option A:
 ```python
 def step(BODY_D, BODY_W, RIM_H, RIM_W, RIM_Y, before):
-    _pts = [(-RIM_W / 2, 0), (-BODY_W / 2, 0), (-BODY_W / 2, BODY_D / 2), (BODY_W / 2, BODY_D / 2), (BODY_W / 2, 0), (RIM_W / 2, 0), (RIM_H / 2, RIM_Y), (-RIM_W / 2, RIM_Y)]
+    _pts = [(-RIM_W / 2, 0), (-BODY_W / 2, 0), (-BODY_W / 2, BODY_D / 2), (BODY_W / 2, BODY_D / 2), (BODY_W / 2, 0), (RIM_W / 2, 0), (RIM_W / 2, RIM_Y), (-RIM_W / 2, RIM_Y)]
     _face = orthogonal_face(name='front_rim', points=_pts, plane={'origin': (0, 0, -RIM_H / 2), 'x_axis': (1, 0, 0), 'y_axis': (0, 1, 0)})
     _rim = scad.extrude_rsolid(profile=_face, direction=(0, 0, 1), distance=RIM_H)
     after = scad.union_rsolid(before, _rim)
@@ -82,7 +82,7 @@ Option B:
 def step(BODY_D, BODY_W, RIM_H, RIM_W, RIM_Y, before):
     _pts = [(-RIM_W / 2, 0), (-BODY_W / 2, 0), (-BODY_W / 2, BODY_D / 2), (BODY_W / 2, BODY_D / 2), (BODY_W / 2, 0), (RIM_W / 2, 0), (RIM_W / 2, RIM_Y), (-RIM_W / 2, RIM_Y)]
     _face = orthogonal_face(name='front_rim', points=_pts, plane={'origin': (0, 0, -RIM_H / 2), 'x_axis': (1, 0, 0), 'y_axis': (0, 1, 0)})
-    _rim = scad.extrude_rsolid(profile=_face, direction=(0, 0, 1), distance=RIM_H)
+    _rim = scad.extrude_rsolid(profile=_face, direction=(0, 0, -1), distance=RIM_H)
     after = scad.union_rsolid(before, _rim)
     return (after,)
 ```
@@ -92,18 +92,18 @@ Option C:
 def step(BODY_D, BODY_W, RIM_H, RIM_W, RIM_Y, before):
     _pts = [(-RIM_W / 2, 0), (-BODY_W / 2, 0), (-BODY_W / 2, BODY_D / 2), (BODY_W / 2, BODY_D / 2), (BODY_W / 2, 0), (RIM_W / 2, 0), (RIM_W / 2, RIM_Y), (-RIM_W / 2, RIM_Y)]
     _face = orthogonal_face(name='front_rim', points=_pts, plane={'origin': (0, 0, -RIM_H / 2), 'x_axis': (1, 0, 0), 'y_axis': (0, 1, 0)})
-    _rim = scad.extrude_rsolid(profile=_face, direction=(0, 0, -1), distance=RIM_H)
-    after = scad.union_rsolid(before, _rim)
+    _rim = scad.extrude_rsolid(profile=_face, direction=(0, 0, 1), distance=RIM_H)
+    after = scad.cut_rsolid(before, _rim)
     return (after,)
 ```
 
 Option D:
 ```python
 def step(BODY_D, BODY_W, RIM_H, RIM_W, RIM_Y, before):
-    _pts = [(-RIM_W / 2, 0), (-BODY_W / 2, 0), (-BODY_W / 2, BODY_D / 2), (BODY_W / 2, BODY_D / 2), (BODY_W / 2, 0), (RIM_W / 2, 0), (RIM_W / 2, RIM_Y), (-RIM_W / 2, RIM_Y)]
+    _pts = [(-RIM_W / 2, 0), (-BODY_W / 2, 0), (-BODY_W / 2, BODY_D / 2), (BODY_W / 2, BODY_D / 2), (BODY_W / 2, 0), (RIM_W / 2, 0), (RIM_H / 2, RIM_Y), (-RIM_W / 2, RIM_Y)]
     _face = orthogonal_face(name='front_rim', points=_pts, plane={'origin': (0, 0, -RIM_H / 2), 'x_axis': (1, 0, 0), 'y_axis': (0, 1, 0)})
     _rim = scad.extrude_rsolid(profile=_face, direction=(0, 0, 1), distance=RIM_H)
-    after = scad.cut_rsolid(before, _rim)
+    after = scad.union_rsolid(before, _rim)
     return (after,)
 ```
 

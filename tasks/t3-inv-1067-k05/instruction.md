@@ -47,7 +47,7 @@ def _(outer_edge_rounds):
     return (model,)
 ```
 
-Image 1 shows `before`, image 2 shows `after`. Each image shows the part in three panels: two opposite isometric views (left: camera at +X,-Y,+Z; middle: camera at -X,+Y,-Z; Z up) and an X-ray wireframe from the left view's direction (visible edges solid, hidden edges dashed). All images in this question share the same scale and framing.
+Image 1 shows `before`, image 2 shows `after`. Each image shows the part in four panels: two opposite isometric views (camera at +X,-Y,+Z, then at -X,+Y,-Z; Z up), an X-ray wireframe from the first view's direction (visible edges solid, hidden edges dashed), and a DETAIL panel that zooms on the orange box drawn in one of the views. All images in this question share the same scale, framing and zoom box.
 
 Which operation turns `before` into `after`?
 
@@ -91,44 +91,6 @@ def step(AXIS_INSET, BODY_H, CENTRAL_R, FIRST_VALLEY_R, GROOVE_RISE, PANEL_CX, P
 
 Option B:
 ```python
-def step(AXIS_INSET, BODY_H, CENTRAL_R, FIRST_VALLEY_R, GROOVE_RISE, PANEL_CX, PANEL_DEPTH, PANEL_L, PANEL_W, RADIAL_STEP, REGULAR_R, SECOND_PEAK_R, before):
-    _axis_x = PANEL_CX + PANEL_L / 2 - AXIS_INSET
-    _axis_y = -PANEL_W / 2
-    _floor = BODY_H - PANEL_DEPTH
-    _outside_r = PANEL_L + PANEL_W
-    _top = PANEL_DEPTH + 2.0
-    _radii = [CENTRAL_R, FIRST_VALLEY_R, SECOND_PEAK_R] + [REGULAR_R + _i * RADIAL_STEP for _i in range(9)]
-    _points = [(0.0, GROOVE_RISE)]
-    _points += [(_r, GROOVE_RISE if _i % 2 == 0 else 0.0) for _i, _r in enumerate(_radii)]
-    _points += [(_outside_r, 0.0), (_outside_r, _top), (0.0, _top)]
-    _s = scad.make_sketch_rsketch(name='radial_groove_meridian', plane={'origin': (_axis_x, _axis_y, _floor), 'x_axis': (1.0, 0.0, 0.0), 'y_axis': (0.0, 0.0, 1.0)})
-    for _i, (_u, _v) in enumerate(_points):
-        _s = scad.add_point_rsketch(sketch=_s, point_id=f'p{_i}', x=_u, y=_v)
-    for _i in range(len(_points)):
-        _s = scad.add_line_rsketch(sketch=_s, entity_id=f'e{_i}', start=f'p{_i}', end=f'p{(_i + 1) % len(_points)}')
-    _s = scad.constrain_fix_rsketch(sketch=_s, target='p0')
-    _s = scad.constrain_horizontal_rsketch(sketch=_s, line='e0')
-    _s = scad.constrain_length_rsketch(sketch=_s, line='e0', value=CENTRAL_R)
-    for _i, _r in enumerate(_radii[1:], start=2):
-        _s = scad.constrain_distance_x_rsketch(sketch=_s, a='p0', b=f'p{_i}', value=_r)
-        _s = scad.constrain_distance_y_rsketch(sketch=_s, a='p0', b=f'p{_i}', value=-GROOVE_RISE if _i % 2 == 0 else 0.0)
-    _n = len(_radii)
-    _s = scad.constrain_horizontal_rsketch(sketch=_s, line=f'e{_n}')
-    _s = scad.constrain_distance_x_rsketch(sketch=_s, a='p0', b=f'p{_n + 1}', value=_outside_r)
-    _s = scad.constrain_vertical_rsketch(sketch=_s, line=f'e{_n + 1}')
-    _s = scad.constrain_length_rsketch(sketch=_s, line=f'e{_n + 1}', value=_top)
-    _s = scad.constrain_horizontal_rsketch(sketch=_s, line=f'e{_n + 2}')
-    _s = scad.constrain_vertical_rsketch(sketch=_s, line=f'e{_n + 3}')
-    _face = scad.make_face_from_sketch_rface(sketch=_s, profile='e0', require_fully_constrained=True)
-    _radial = scad.revolve_rsolid(profile=_face, axis=(0.0, 0.0, -1.0), angle=360.0, origin=(_axis_x, _axis_y, _floor))
-    _clip = scad.make_box_rsolid(width=PANEL_L, height=PANEL_W, depth=PANEL_DEPTH + 2.0, bottom_face_center=(PANEL_CX, 0.0, _floor))
-    _tool = scad.intersect_rsolid(_radial, _clip)
-    after = scad.cut_rsolid(before, _tool)
-    return (after,)
-```
-
-Option C:
-```python
 def step(AXIS_INSET, BODY_H, CENTRAL_R, FIRST_VALLEY_R, GROOVE_RISE, PANEL_CX, PANEL_DEPTH, PANEL_L, PANEL_W, RADIAL_STEP, REGULAR_R, SEAM_Z, SECOND_PEAK_R, before):
     _axis_x = SEAM_Z + PANEL_L / 2 - AXIS_INSET
     _axis_y = -PANEL_W / 2
@@ -165,7 +127,7 @@ def step(AXIS_INSET, BODY_H, CENTRAL_R, FIRST_VALLEY_R, GROOVE_RISE, PANEL_CX, P
     return (after,)
 ```
 
-Option D:
+Option C:
 ```python
 def step(AXIS_INSET, BODY_H, CENTRAL_R, FIRST_VALLEY_R, GROOVE_RISE, PANEL_CX, PANEL_DEPTH, PANEL_L, PANEL_W, RADIAL_STEP, REGULAR_R, SECOND_PEAK_R, before):
     _axis_x = PANEL_CX + PANEL_L / 2 - AXIS_INSET
@@ -200,6 +162,44 @@ def step(AXIS_INSET, BODY_H, CENTRAL_R, FIRST_VALLEY_R, GROOVE_RISE, PANEL_CX, P
     _clip = scad.make_box_rsolid(width=PANEL_L, height=PANEL_W, depth=PANEL_DEPTH + 2.0, bottom_face_center=(PANEL_CX, 0.0, _floor))
     _tool = scad.intersect_rsolid(_radial, _clip)
     after = scad.union_rsolid(before, _tool)
+    return (after,)
+```
+
+Option D:
+```python
+def step(AXIS_INSET, BODY_H, CENTRAL_R, FIRST_VALLEY_R, GROOVE_RISE, PANEL_CX, PANEL_DEPTH, PANEL_L, PANEL_W, REGULAR_R, SECOND_PEAK_R, SLEEVE_OUTER_R, before):
+    _axis_x = PANEL_CX + PANEL_L / 2 - AXIS_INSET
+    _axis_y = -PANEL_W / 2
+    _floor = BODY_H - PANEL_DEPTH
+    _outside_r = PANEL_L + PANEL_W
+    _top = PANEL_DEPTH + 2.0
+    _radii = [CENTRAL_R, FIRST_VALLEY_R, SECOND_PEAK_R] + [REGULAR_R + _i * SLEEVE_OUTER_R for _i in range(9)]
+    _points = [(0.0, GROOVE_RISE)]
+    _points += [(_r, GROOVE_RISE if _i % 2 == 0 else 0.0) for _i, _r in enumerate(_radii)]
+    _points += [(_outside_r, 0.0), (_outside_r, _top), (0.0, _top)]
+    _s = scad.make_sketch_rsketch(name='radial_groove_meridian', plane={'origin': (_axis_x, _axis_y, _floor), 'x_axis': (1.0, 0.0, 0.0), 'y_axis': (0.0, 0.0, 1.0)})
+    for _i, (_u, _v) in enumerate(_points):
+        _s = scad.add_point_rsketch(sketch=_s, point_id=f'p{_i}', x=_u, y=_v)
+    for _i in range(len(_points)):
+        _s = scad.add_line_rsketch(sketch=_s, entity_id=f'e{_i}', start=f'p{_i}', end=f'p{(_i + 1) % len(_points)}')
+    _s = scad.constrain_fix_rsketch(sketch=_s, target='p0')
+    _s = scad.constrain_horizontal_rsketch(sketch=_s, line='e0')
+    _s = scad.constrain_length_rsketch(sketch=_s, line='e0', value=CENTRAL_R)
+    for _i, _r in enumerate(_radii[1:], start=2):
+        _s = scad.constrain_distance_x_rsketch(sketch=_s, a='p0', b=f'p{_i}', value=_r)
+        _s = scad.constrain_distance_y_rsketch(sketch=_s, a='p0', b=f'p{_i}', value=-GROOVE_RISE if _i % 2 == 0 else 0.0)
+    _n = len(_radii)
+    _s = scad.constrain_horizontal_rsketch(sketch=_s, line=f'e{_n}')
+    _s = scad.constrain_distance_x_rsketch(sketch=_s, a='p0', b=f'p{_n + 1}', value=_outside_r)
+    _s = scad.constrain_vertical_rsketch(sketch=_s, line=f'e{_n + 1}')
+    _s = scad.constrain_length_rsketch(sketch=_s, line=f'e{_n + 1}', value=_top)
+    _s = scad.constrain_horizontal_rsketch(sketch=_s, line=f'e{_n + 2}')
+    _s = scad.constrain_vertical_rsketch(sketch=_s, line=f'e{_n + 3}')
+    _face = scad.make_face_from_sketch_rface(sketch=_s, profile='e0', require_fully_constrained=True)
+    _radial = scad.revolve_rsolid(profile=_face, axis=(0.0, 0.0, 1.0), angle=360.0, origin=(_axis_x, _axis_y, _floor))
+    _clip = scad.make_box_rsolid(width=PANEL_L, height=PANEL_W, depth=PANEL_DEPTH + 2.0, bottom_face_center=(PANEL_CX, 0.0, _floor))
+    _tool = scad.intersect_rsolid(_radial, _clip)
+    after = scad.cut_rsolid(before, _tool)
     return (after,)
 ```
 

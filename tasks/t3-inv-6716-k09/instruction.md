@@ -106,7 +106,7 @@ def rounded_rectangle(name, cx, width, half_height, radius, z):
     return scad.make_face_from_sketch_rface(sketch=_s, profile="e0", require_fully_constrained=True)
 ```
 
-Image 1 shows `before`, image 2 shows `after`. Each image shows the part in three panels: two opposite isometric views (left: camera at +X,-Y,+Z; middle: camera at -X,+Y,-Z; Z up) and an X-ray wireframe from the left view's direction (visible edges solid, hidden edges dashed). All images in this question share the same scale and framing.
+Image 1 shows `before`, image 2 shows `after`. Each image shows the part in four panels: two opposite isometric views (camera at +X,-Y,+Z, then at -X,+Y,-Z; Z up), an X-ray wireframe from the first view's direction (visible edges solid, hidden edges dashed), and a DETAIL panel that zooms on the orange box drawn in one of the views. All images in this question share the same scale, framing and zoom box.
 
 Which operation turns `before` into `after`?
 
@@ -119,27 +119,27 @@ def step(FLOOR_Z, POCKET_HALF, POCKET_W, POCKET_X, ROUND_R, TOP_Z, before):
     _face = rounded_rectangle(name='cavity_outline', cx=POCKET_X, width=POCKET_W, half_height=POCKET_HALF, radius=ROUND_R, z=FLOOR_Z)
     _envelope = scad.extrude_rsolid(profile=_face, direction=(0, 0, 1), distance=TOP_Z - FLOOR_Z + 2)
     _tool = scad.intersect_rsolid(_tool, _envelope)
-    after = scad.union_rsolid(before, _tool)
+    after = scad.cut_rsolid(before, _tool)
     return (after,)
 ```
 
 Option B:
 ```python
-def step(FLOOR_Z, POCKET_HALF, POCKET_W, POCKET_X, ROUND_R, SLOT_BOTTOM, TOP_Z, before):
-    _points = [(-POCKET_HALF, FLOOR_Z + POCKET_HALF), (0, FLOOR_Z), (POCKET_HALF, FLOOR_Z + POCKET_HALF), (POCKET_HALF, TOP_Z + 2), (-POCKET_HALF, SLOT_BOTTOM + 2)]
+def step(FLOOR_Z, POCKET_HALF, POCKET_W, POCKET_X, ROUND_R, TOP_Z, before):
+    _points = [(-POCKET_HALF, FLOOR_Z + POCKET_HALF), (0, FLOOR_Z), (POCKET_HALF, FLOOR_Z + POCKET_HALF), (POCKET_HALF, TOP_Z + 2), (-POCKET_HALF, TOP_Z + 2)]
     _face = polygon_face(name='cavity_v_floor', points=_points, origin=(POCKET_X - POCKET_W / 2, 0, 0), x_axis=(0, 1, 0), y_axis=(0, 0, 1))
     _tool = scad.extrude_rsolid(profile=_face, direction=(1, 0, 0), distance=POCKET_W)
     _face = rounded_rectangle(name='cavity_outline', cx=POCKET_X, width=POCKET_W, half_height=POCKET_HALF, radius=ROUND_R, z=FLOOR_Z)
     _envelope = scad.extrude_rsolid(profile=_face, direction=(0, 0, 1), distance=TOP_Z - FLOOR_Z + 2)
     _tool = scad.intersect_rsolid(_tool, _envelope)
-    after = scad.cut_rsolid(before, _tool)
+    after = scad.union_rsolid(before, _tool)
     return (after,)
 ```
 
 Option C:
 ```python
-def step(FLOOR_Z, POCKET_HALF, POCKET_W, POCKET_X, ROUND_R, TOP_Z, before):
-    _points = [(-POCKET_HALF, FLOOR_Z + POCKET_HALF), (0, FLOOR_Z), (POCKET_HALF, FLOOR_Z + POCKET_HALF), (POCKET_HALF, TOP_Z + 2), (-POCKET_HALF, TOP_Z + 2)]
+def step(FLOOR_Z, POCKET_HALF, POCKET_W, POCKET_X, ROUND_R, SLOT_BOTTOM, TOP_Z, before):
+    _points = [(-POCKET_HALF, FLOOR_Z + POCKET_HALF), (0, FLOOR_Z), (POCKET_HALF, FLOOR_Z + POCKET_HALF), (POCKET_HALF, TOP_Z + 2), (-POCKET_HALF, SLOT_BOTTOM + 2)]
     _face = polygon_face(name='cavity_v_floor', points=_points, origin=(POCKET_X - POCKET_W / 2, 0, 0), x_axis=(0, 1, 0), y_axis=(0, 0, 1))
     _tool = scad.extrude_rsolid(profile=_face, direction=(1, 0, 0), distance=POCKET_W)
     _face = rounded_rectangle(name='cavity_outline', cx=POCKET_X, width=POCKET_W, half_height=POCKET_HALF, radius=ROUND_R, z=FLOOR_Z)

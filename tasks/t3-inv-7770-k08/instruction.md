@@ -50,7 +50,7 @@ def turned_profile(name, points):
     return scad.revolve_rsolid(profile=_f, axis=(0.0, 1.0, 0.0), origin=(0.0, 0.0, 0.0), angle=360.0)
 ```
 
-Image 1 shows `before`, image 2 shows `after`. Each image shows the part in three panels: two opposite isometric views (left: camera at +X,-Y,+Z; middle: camera at -X,+Y,-Z; Z up) and an X-ray wireframe from the left view's direction (visible edges solid, hidden edges dashed). All images in this question share the same scale and framing.
+Image 1 shows `before`, image 2 shows `after`. Each image shows the part in four panels: two opposite isometric views (camera at +X,-Y,+Z, then at -X,+Y,-Z; Z up), an X-ray wireframe from the first view's direction (visible edges solid, hidden edges dashed), and a DETAIL panel that zooms on the orange box drawn in one of the views. All images in this question share the same scale, framing and zoom box.
 
 Which operation turns `before` into `after`?
 
@@ -94,7 +94,7 @@ def step(BASE_R, BODY_H, FLOOR_Y, NECK_R, SLOT_BACK_L, SLOT_BACK_T, SLOT_PHASE, 
     _upper = SLOT_TOP_Y + SLOT_W
     _guard = turned_profile(name='window_depth_limit', points=[(_inside + _slope * _low, _low), (_root_r, SLOT_STEP_Y), (_floor_r, _floor_y), (_end_r, _end_y), (_end_r - SLOT_BACK_T * _cos, _end_y + SLOT_BACK_T * _sin), (_inside + _slope * _upper, _upper), (_reach, _upper), (_reach, _low)])
     _tool = scad.intersect_rsolid(_window, _guard)
-    _tools = scad.radial_pattern_rsolidlist(shape=_tool, center=(0.0, 0.0, 0.0), axis=(0.0, 1.0, 0.0), count=24, total_rotation_angle=360.0)
+    _tools = scad.radial_pattern_rsolidlist(shape=_tool, center=(0.0, 0.0, 0.0), axis=(0.0, 1.0, 0.0), count=26, total_rotation_angle=360.0)
     after = scad.cut_rsolid(before, _tools)
     return (after,)
 ```
@@ -102,7 +102,7 @@ def step(BASE_R, BODY_H, FLOOR_Y, NECK_R, SLOT_BACK_L, SLOT_BACK_T, SLOT_PHASE, 
 Option B:
 ```python
 def step(BASE_R, BODY_H, FLOOR_Y, NECK_R, SLOT_BACK_L, SLOT_BACK_T, SLOT_PHASE, SLOT_SKEW, SLOT_STEP_Y, SLOT_TOP_Y, SLOT_W, WALL_T, before):
-    _slope = (NECK_R - BASE_R) / SLOT_STEP_Y
+    _slope = (NECK_R - BASE_R) / BODY_H
     _cos = 1 / math.sqrt(1 + _slope * _slope)
     _sin = _slope * _cos
     _inside = BASE_R - WALL_T / _cos
@@ -140,7 +140,7 @@ def step(BASE_R, BODY_H, FLOOR_Y, NECK_R, SLOT_BACK_L, SLOT_BACK_T, SLOT_PHASE, 
     _guard = turned_profile(name='window_depth_limit', points=[(_inside + _slope * _low, _low), (_root_r, SLOT_STEP_Y), (_floor_r, _floor_y), (_end_r, _end_y), (_end_r - SLOT_BACK_T * _cos, _end_y + SLOT_BACK_T * _sin), (_inside + _slope * _upper, _upper), (_reach, _upper), (_reach, _low)])
     _tool = scad.intersect_rsolid(_window, _guard)
     _tools = scad.radial_pattern_rsolidlist(shape=_tool, center=(0.0, 0.0, 0.0), axis=(0.0, 1.0, 0.0), count=24, total_rotation_angle=360.0)
-    after = scad.cut_rsolid(before, _tools)
+    after = scad.union_rsolid(before, _tools)
     return (after,)
 ```
 
@@ -184,7 +184,7 @@ def step(BASE_R, BODY_H, FLOOR_Y, NECK_R, SLOT_BACK_L, SLOT_BACK_T, SLOT_PHASE, 
     _upper = SLOT_TOP_Y + SLOT_W
     _guard = turned_profile(name='window_depth_limit', points=[(_inside + _slope * _low, _low), (_root_r, SLOT_STEP_Y), (_floor_r, _floor_y), (_end_r, _end_y), (_end_r - SLOT_BACK_T * _cos, _end_y + SLOT_BACK_T * _sin), (_inside + _slope * _upper, _upper), (_reach, _upper), (_reach, _low)])
     _tool = scad.intersect_rsolid(_window, _guard)
-    _tools = scad.radial_pattern_rsolidlist(shape=_tool, center=(0.0, 0.0, 0.0), axis=(0.0, 1.0, 0.0), count=26, total_rotation_angle=360.0)
+    _tools = scad.radial_pattern_rsolidlist(shape=_tool, center=(0.0, 0.0, 0.0), axis=(0.0, 1.0, 0.0), count=24, total_rotation_angle=180.0)
     after = scad.cut_rsolid(before, _tools)
     return (after,)
 ```
@@ -230,7 +230,7 @@ def step(BASE_R, BODY_H, FLOOR_Y, NECK_R, SLOT_BACK_L, SLOT_BACK_T, SLOT_PHASE, 
     _guard = turned_profile(name='window_depth_limit', points=[(_inside + _slope * _low, _low), (_root_r, SLOT_STEP_Y), (_floor_r, _floor_y), (_end_r, _end_y), (_end_r - SLOT_BACK_T * _cos, _end_y + SLOT_BACK_T * _sin), (_inside + _slope * _upper, _upper), (_reach, _upper), (_reach, _low)])
     _tool = scad.intersect_rsolid(_window, _guard)
     _tools = scad.radial_pattern_rsolidlist(shape=_tool, center=(0.0, 0.0, 0.0), axis=(0.0, 1.0, 0.0), count=24, total_rotation_angle=360.0)
-    after = scad.union_rsolid(before, _tools)
+    after = scad.cut_rsolid(before, _tools)
     return (after,)
 ```
 

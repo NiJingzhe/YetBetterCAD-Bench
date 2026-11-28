@@ -81,7 +81,7 @@ def station(index, pitch, first, seam, count):
     return (_c, (_c - seam, _c + seam), seam)
 ```
 
-Image 1 shows `before`, image 2 shows `after`. Each image shows the part in three panels: two opposite isometric views (left: camera at +X,-Y,+Z; middle: camera at -X,+Y,-Z; Z up) and an X-ray wireframe from the left view's direction (visible edges solid, hidden edges dashed). All images in this question share the same scale and framing.
+Image 1 shows `before`, image 2 shows `after`. Each image shows the part in four panels: two opposite isometric views (camera at +X,-Y,+Z, then at -X,+Y,-Z; Z up), an X-ray wireframe from the first view's direction (visible edges solid, hidden edges dashed), and a DETAIL panel that zooms on the orange box drawn in one of the views. All images in this question share the same scale, framing and zoom box.
 
 Which operation turns `before` into `after`?
 
@@ -92,11 +92,22 @@ def step(COUNT, FIRST, HEIGHT, PITCH, POCKET_BACK, POCKET_FRONT, POCKET_W, POCKE
     for _i in range(int(COUNT)):
         _c, _axes, _s = station(index=_i, pitch=PITCH, first=FIRST, seam=SEAM, count=int(COUNT))
         _tools.append(scad.make_box_rsolid(width=POCKET_W + 2 * _s, height=POCKET_FRONT - POCKET_BACK, depth=HEIGHT - POCKET_Z + 2.0, bottom_face_center=(_c, (POCKET_FRONT + POCKET_BACK) / 2, Z0 + POCKET_Z)))
-    after = scad.union_rsolid(before, _tools)
+    after = scad.cut_rsolid(before, _tools)
     return (after,)
 ```
 
 Option B:
+```python
+def step(COUNT, FIRST, HEIGHT, PITCH, POCKET_BACK, POCKET_FRONT, POCKET_W, POCKET_Z, SEAM, Z0, before):
+    _tools = []
+    for _i in range(int(COUNT)):
+        _c, _axes, _s = station(index=_i, pitch=PITCH, first=FIRST, seam=SEAM, count=int(COUNT))
+        _tools.append(scad.make_box_rsolid(width=POCKET_W + 2 * _s, height=POCKET_FRONT - POCKET_BACK, depth=HEIGHT - POCKET_Z + 2.0, bottom_face_center=(_c, (POCKET_FRONT + POCKET_BACK) / 2, Z0 + POCKET_Z)))
+    after = scad.union_rsolid(before, _tools)
+    return (after,)
+```
+
+Option C:
 ```python
 def step(COUNT, EAR_FRONT, FIRST, HEIGHT, PITCH, POCKET_BACK, POCKET_FRONT, POCKET_W, POCKET_Z, SEAM, Z0, before):
     _tools = []
@@ -107,24 +118,13 @@ def step(COUNT, EAR_FRONT, FIRST, HEIGHT, PITCH, POCKET_BACK, POCKET_FRONT, POCK
     return (after,)
 ```
 
-Option C:
+Option D:
 ```python
 def step(COUNT, FIRST, HEIGHT, LOWER_FRONT, PITCH, POCKET_BACK, POCKET_FRONT, POCKET_W, POCKET_Z, SEAM, Z0, before):
     _tools = []
     for _i in range(int(COUNT)):
         _c, _axes, _s = station(index=_i, pitch=PITCH, first=FIRST, seam=SEAM, count=int(COUNT))
         _tools.append(scad.make_box_rsolid(width=POCKET_W + 2 * _s, height=POCKET_FRONT - POCKET_BACK, depth=HEIGHT - POCKET_Z + 2.0, bottom_face_center=(_c, (LOWER_FRONT + POCKET_BACK) / 2, Z0 + POCKET_Z)))
-    after = scad.cut_rsolid(before, _tools)
-    return (after,)
-```
-
-Option D:
-```python
-def step(COUNT, FIRST, HEIGHT, PITCH, POCKET_BACK, POCKET_FRONT, POCKET_W, POCKET_Z, SEAM, Z0, before):
-    _tools = []
-    for _i in range(int(COUNT)):
-        _c, _axes, _s = station(index=_i, pitch=PITCH, first=FIRST, seam=SEAM, count=int(COUNT))
-        _tools.append(scad.make_box_rsolid(width=POCKET_W + 2 * _s, height=POCKET_FRONT - POCKET_BACK, depth=HEIGHT - POCKET_Z + 2.0, bottom_face_center=(_c, (POCKET_FRONT + POCKET_BACK) / 2, Z0 + POCKET_Z)))
     after = scad.cut_rsolid(before, _tools)
     return (after,)
 ```

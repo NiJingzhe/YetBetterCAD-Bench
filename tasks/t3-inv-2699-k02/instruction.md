@@ -42,22 +42,11 @@ def _(ear_bore_chamfers):
     return (model,)
 ```
 
-Image 1 shows `before`, image 2 shows `after`. Each image shows the part in three panels: two opposite isometric views (left: camera at +X,-Y,+Z; middle: camera at -X,+Y,-Z; Z up) and an X-ray wireframe from the left view's direction (visible edges solid, hidden edges dashed). All images in this question share the same scale and framing.
+Image 1 shows `before`, image 2 shows `after`. Each image shows the part in four panels: two opposite isometric views (camera at +X,-Y,+Z, then at -X,+Y,-Z; Z up), an X-ray wireframe from the first view's direction (visible edges solid, hidden edges dashed), and a DETAIL panel that zooms on the orange box drawn in one of the views. All images in this question share the same scale, framing and zoom box.
 
 Which operation turns `before` into `after`?
 
 Option A:
-```python
-def step(BOSS_ABOVE, BOSS_BELOW, BOSS_FIRST_X, BOSS_PITCH, BOSS_R, DEPTH, before):
-    _bosses = []
-    for _x in (BOSS_FIRST_X, BOSS_FIRST_X + BOSS_PITCH):
-        for _sz in (-1.0, 1.0):
-            _bosses.append(scad.make_cylinder_rsolid(radius=BOSS_R, height=DEPTH + BOSS_BELOW + BOSS_ABOVE, bottom_face_center=(_x, -BOSS_BELOW, _sz * BOSS_PITCH / 2), axis=(0.0, 1.0, 0.0)))
-    after = scad.union_rsolid(before, _bosses)
-    return (after,)
-```
-
-Option B:
 ```python
 def step(BOSS_ABOVE, BOSS_BELOW, BOSS_FIRST_X, BOSS_PITCH, BOSS_R, DEPTH, WIDTH, before):
     _bosses = []
@@ -65,6 +54,17 @@ def step(BOSS_ABOVE, BOSS_BELOW, BOSS_FIRST_X, BOSS_PITCH, BOSS_R, DEPTH, WIDTH,
         for _sz in (-1.0, 1.0):
             _bosses.append(scad.make_cylinder_rsolid(radius=BOSS_R, height=DEPTH + BOSS_BELOW + BOSS_ABOVE, bottom_face_center=(_x, -BOSS_BELOW, _sz * WIDTH / 2), axis=(0.0, 1.0, 0.0)))
     after = scad.cut_rsolid(before, _bosses)
+    return (after,)
+```
+
+Option B:
+```python
+def step(BOSS_ABOVE, BOSS_BELOW, BOSS_FIRST_X, BOSS_PITCH, BOSS_R, DEPTH, before):
+    _bosses = []
+    for _x in (BOSS_FIRST_X, BOSS_FIRST_X + BOSS_PITCH):
+        for _sz in (-1.0, 1.0):
+            _bosses.append(scad.make_cylinder_rsolid(radius=BOSS_R, height=DEPTH + BOSS_BELOW + BOSS_ABOVE, bottom_face_center=(_x, -BOSS_BELOW, _sz * BOSS_PITCH / 2), axis=(0.0, 1.0, 0.0)))
+    after = scad.union_rsolid(before, _bosses)
     return (after,)
 ```
 

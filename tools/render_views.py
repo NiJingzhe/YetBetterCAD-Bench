@@ -186,9 +186,21 @@ def render_iso(step_path, px=512, bounds=None):
 DUAL_VIEWS = [("VIEW 1 (from +X -Y +Z)", (-1, 1, -1)), ("VIEW 2 (from -X +Y -Z)", (1, -1, 1))]
 
 
-def render_dual(src, bounds, px=512, label=True, xray=True):
-    """Two opposite isometric views side by side, plus (xray) a hidden-line wireframe
-    from VIEW 1's direction (PIL, 3px x px), framed on `bounds`.
+def _screen_box(box, vd, up, half, center, px):
+    """Pixel rectangle covering a 3D box's projection in an orthographic panel."""
+    r, u, _ = camera_basis(vd, up)
+    lo, hi = box
+    c = np.array([[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]) - center
+    sx = (c @ r) / half * px / 2 + px / 2
+    sy = -(c @ u) / half * px / 2 + px / 2
+    return [float(sx.min()), float(sy.min()), float(sx.max()), float(sy.max())]
+
+
+def render_dual(src, bounds, px=512, label=True, xray=True, detail=None):
+    """Panels side by side (PIL, n*px x px), all framed on `bounds`:
+    VIEW 1 and VIEW 2 (opposite isometric directions), X-RAY (hidden-line wireframe as
+    VIEW 1) and, when detail=(view_index, roi_box) is given, DETAIL: the same view zoomed
+    on roi_box, whose outline is also drawn on that view.
     src: STEP path or an already loaded load_render_mesh() tuple."""
     model = src if isinstance(src, tuple) else load_render_mesh(src)
     mesh, fids, _ = model
@@ -199,18 +211,31 @@ def render_dual(src, bounds, px=512, label=True, xray=True):
         font = ImageFont.load_default()
     up = np.array([0.0, 0.0, 1.0])
     half = max(iso_half_extent(bounds, np.asarray(vd, float), up) for _, vd in DUAL_VIEWS)
-    panels = [(name, np.asarray(vd, float), False) for name, vd in DUAL_VIEWS]
+    center = bounds.mean(axis=0)
+    panels = [(name, np.asarray(vd, float), "shaded", half, center) for name, vd in DUAL_VIEWS]
     if xray:
-        panels.append(("X-RAY (as VIEW 1, hidden edges dashed)", np.asarray(DUAL_VIEWS[0][1], float), True))
+        panels.append(("X-RAY (as VIEW 1, hidden edges dashed)", np.asarray(DUAL_VIEWS[0][1], float), "xray", half, center))
+    if detail is not None:
+        vi, roi = detail
+        roi = np.asarray(roi)
+        vd = np.asarray(DUAL_VIEWS[vi][1], float)
+        panels.append((f"DETAIL (zoom of the box in VIEW {vi + 1})", vd, "shaded",
+                       iso_half_extent(roi, vd, up, pad=1.1), roi.mean(axis=0)))
     out = Image.new("RGB", (len(panels) * px, px), "white")
-    for k, (name, vd, wire) in enumerate(panels):
-        if wire:
-            img = render_xray(model, vd, up, half, bounds.mean(axis=0), px)
+    for k, (name, vd, mode, h, c) in enumerate(panels):
+        if mode == "xray":
+            img = render_xray(model, vd, up, h, c, px)
         else:
-            img = render_view(mesh, fids, vd, up, half, bounds.mean(axis=0), px)
+            img = render_view(mesh, fids, vd, up, h, c, px)
         tile = Image.fromarray((img * 255).astype(np.uint8))
-        if label:
-            ImageDraw.Draw(tile).text((10, px - px // 18 - 8), name, fill=(90, 90, 90), font=font)
+        d = ImageDraw.Draw(tile)
+        if detail is not None and k == detail[0]:
+            d.rectangle(_screen_box(np.asarray(detail[1]), vd, up, h, c, px), outline=(214, 120, 0), width=max(2, px // 160))
+        if label:  # on a white plate so it stays readable over geometry
+            x, y = 10, px - px // 18 - 8
+            l, t, r, bt = d.textbbox((x, y), name, font=font)
+            d.rectangle((l - 4, t - 3, r + 4, bt + 3), fill=(255, 255, 255))
+            d.text((x, y), name, fill=(90, 90, 90), font=font)
         out.paste(tile, (k * px, 0))
     for k in range(1, len(panels)):
         ImageDraw.Draw(out).line([(k * px, 0), (k * px, px)], fill=(200, 200, 200), width=1)

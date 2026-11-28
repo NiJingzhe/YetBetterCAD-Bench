@@ -75,11 +75,22 @@ def rectangle_face(name, x0, x1, y0, y1, z):
     return scad.make_face_from_sketch_rface(sketch=_s, profile="e0")
 ```
 
-Image 1 shows `before`, image 2 shows `after`. Each image shows the part in three panels: two opposite isometric views (left: camera at +X,-Y,+Z; middle: camera at -X,+Y,-Z; Z up) and an X-ray wireframe from the left view's direction (visible edges solid, hidden edges dashed). All images in this question share the same scale and framing.
+Image 1 shows `before`, image 2 shows `after`. Each image shows the part in four panels: two opposite isometric views (camera at +X,-Y,+Z, then at -X,+Y,-Z; Z up), an X-ray wireframe from the first view's direction (visible edges solid, hidden edges dashed), and a DETAIL panel that zooms on the orange box drawn in one of the views. All images in this question share the same scale, framing and zoom box.
 
 Which operation turns `before` into `after`?
 
 Option A:
+```python
+def step(CX, CY, END_SLOPE, LIP_T, OUTER_HALF_L, OUTER_HALF_W, RIM, SHOULDER, SIDE_SLOPE, before):
+    _top = RIM - LIP_T
+    _h = _top - SHOULDER
+    _profiles = [rectangle_face(name='outer_shell', x0=CX - OUTER_HALF_W + _d * math.tan(math.radians(SIDE_SLOPE)), x1=CX + OUTER_HALF_W - _d * math.tan(math.radians(SIDE_SLOPE)), y0=CY - OUTER_HALF_L + _d * math.tan(math.radians(END_SLOPE)), y1=CY + OUTER_HALF_L - _d * math.tan(math.radians(END_SLOPE)), z=_z) for _z, _d in ((SHOULDER, _h), (_top, 0))]
+    _shell = scad.loft_rsolid(profiles=[ql.wires().exactly(1).resolve(_f)[0] for _f in _profiles], ruled=True)
+    after = scad.union_rsolid(before, _shell)
+    return (after,)
+```
+
+Option B:
 ```python
 def step(CX, CY, END_SLOPE, LATCH_X, LIP_T, OUTER_HALF_L, OUTER_HALF_W, RIM, SHOULDER, SIDE_SLOPE, before):
     _top = RIM - LIP_T
@@ -90,23 +101,12 @@ def step(CX, CY, END_SLOPE, LATCH_X, LIP_T, OUTER_HALF_L, OUTER_HALF_W, RIM, SHO
     return (after,)
 ```
 
-Option B:
+Option C:
 ```python
 def step(CX, CY, END_SLOPE, LATCH_R, LIP_T, OUTER_HALF_L, OUTER_HALF_W, RIM, SHOULDER, SIDE_SLOPE, before):
     _top = RIM - LIP_T
     _h = _top - SHOULDER
-    _profiles = [rectangle_face(name='outer_shell', x0=CX - LATCH_R + _d * math.tan(math.radians(SIDE_SLOPE)), x1=CX + OUTER_HALF_W - _d * math.tan(math.radians(SIDE_SLOPE)), y0=CY - OUTER_HALF_L + _d * math.tan(math.radians(END_SLOPE)), y1=CY + OUTER_HALF_L - _d * math.tan(math.radians(END_SLOPE)), z=_z) for _z, _d in ((SHOULDER, _h), (_top, 0))]
-    _shell = scad.loft_rsolid(profiles=[ql.wires().exactly(1).resolve(_f)[0] for _f in _profiles], ruled=True)
-    after = scad.union_rsolid(before, _shell)
-    return (after,)
-```
-
-Option C:
-```python
-def step(CX, CY, END_SLOPE, LIP_T, OUTER_HALF_L, OUTER_HALF_W, RIM, SHOULDER, SIDE_SLOPE, before):
-    _top = RIM - LIP_T
-    _h = _top - SHOULDER
-    _profiles = [rectangle_face(name='outer_shell', x0=CX - OUTER_HALF_W + _d * math.tan(math.radians(SIDE_SLOPE)), x1=CX + OUTER_HALF_W - _d * math.tan(math.radians(SIDE_SLOPE)), y0=CY - OUTER_HALF_L + _d * math.tan(math.radians(END_SLOPE)), y1=CY + OUTER_HALF_L - _d * math.tan(math.radians(END_SLOPE)), z=_z) for _z, _d in ((SHOULDER, _h), (_top, 0))]
+    _profiles = [rectangle_face(name='outer_shell', x0=CX - OUTER_HALF_W + _d * math.tan(math.radians(SIDE_SLOPE)), x1=CX + LATCH_R - _d * math.tan(math.radians(SIDE_SLOPE)), y0=CY - OUTER_HALF_L + _d * math.tan(math.radians(END_SLOPE)), y1=CY + OUTER_HALF_L - _d * math.tan(math.radians(END_SLOPE)), z=_z) for _z, _d in ((SHOULDER, _h), (_top, 0))]
     _shell = scad.loft_rsolid(profiles=[ql.wires().exactly(1).resolve(_f)[0] for _f in _profiles], ruled=True)
     after = scad.union_rsolid(before, _shell)
     return (after,)

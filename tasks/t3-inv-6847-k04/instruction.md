@@ -56,34 +56,14 @@ def rotate_xy(point, angle):
     return (point[0] * math.cos(_a) - point[1] * math.sin(_a), point[0] * math.sin(_a) + point[1] * math.cos(_a))
 ```
 
-Image 1 shows `before`, image 2 shows `after`. Each image shows the part in three panels: two opposite isometric views (left: camera at +X,-Y,+Z; middle: camera at -X,+Y,-Z; Z up) and an X-ray wireframe from the left view's direction (visible edges solid, hidden edges dashed). All images in this question share the same scale and framing.
+Image 1 shows `before`, image 2 shows `after`. Each image shows the part in four panels: two opposite isometric views (camera at +X,-Y,+Z, then at -X,+Y,-Z; Z up), an X-ray wireframe from the first view's direction (visible edges solid, hidden edges dashed), and a DETAIL panel that zooms on the orange box drawn in one of the views. All images in this question share the same scale, framing and zoom box.
 
 Which operation turns `before` into `after`?
 
 Option A:
 ```python
-def step(CURVE_X, CURVE_Y, SPOKE_CURVE_R, SPOKE_W, WHEEL_T, WINDOW_INNER_R, WINDOW_OUTER_R, before):
-    _ca = (CURVE_X, CURVE_Y)
-    _cb = rotate_xy(_ca, -90.0)
-    _ra, _rb = (SPOKE_CURVE_R + SPOKE_W / 2, SPOKE_CURVE_R - SPOKE_W / 2)
-    _points = {'p0': circle_cross(_ca, _ra, WINDOW_INNER_R, (-3.0853, -8.4547)), 'p1': circle_cross(_cb, _rb, WINDOW_INNER_R, (-8.4995, -2.9594)), 'p2': circle_cross(_cb, _rb, WINDOW_OUTER_R, (-21.4761, -27.6365)), 'p3': circle_cross(_ca, _ra, WINDOW_OUTER_R, (19.137, -29.3048)), 'ca': _ca, 'cb': _cb}
-    _s = scad.make_sketch_rsketch(name='curved_window', plane={'origin': (0.0, 0.0, -WHEEL_T), 'x_axis': (1.0, 0.0, 0.0), 'y_axis': (0.0, 1.0, 0.0)})
-    _s = dimension_points(_s, _points)
-    for _i, (_start, _end, _center) in enumerate((('p1', 'p0', 'datum'), ('p1', 'p2', 'cb'), ('p2', 'p3', 'datum'), ('p0', 'p3', 'ca'))):
-        _s = scad.add_arc_rsketch(sketch=_s, entity_id=f'a{_i}', start=_start, end=_end, center=_center)
-    _s = scad.constrain_radius_rsketch(sketch=_s, circle='a0', value=WINDOW_INNER_R)
-    _s = scad.constrain_radius_rsketch(sketch=_s, circle='a2', value=WINDOW_OUTER_R)
-    _face = scad.make_face_from_sketch_rface(sketch=_s, profile='a0', require_fully_constrained=True)
-    _tool = scad.extrude_rsolid(profile=_face, direction=(0.0, 0.0, -1.0), distance=3 * WHEEL_T)
-    _tools = scad.radial_pattern_rsolidlist(shape=_tool, center=(0.0, 0.0, 0.0), axis=(0.0, 0.0, 1.0), count=4, total_rotation_angle=360.0)
-    after = scad.cut_rsolid(before, _tools)
-    return (after,)
-```
-
-Option B:
-```python
-def step(CURVE_X, CURVE_Y, SPOKE_CURVE_R, SPOKE_W, WHEEL_T, WINDOW_INNER_R, WINDOW_OUTER_R, before):
-    _ca = (CURVE_X, CURVE_Y)
+def step(CURVE_X, SPOKE_CURVE_R, SPOKE_W, WHEEL_T, WINDOW_INNER_R, WINDOW_OUTER_R, before):
+    _ca = (CURVE_X, WINDOW_INNER_R)
     _cb = rotate_xy(_ca, -90.0)
     _ra, _rb = (SPOKE_CURVE_R + SPOKE_W / 2, SPOKE_CURVE_R - SPOKE_W / 2)
     _points = {'p0': circle_cross(_ca, _ra, WINDOW_INNER_R, (-3.0853, -8.4547)), 'p1': circle_cross(_cb, _rb, WINDOW_INNER_R, (-8.4995, -2.9594)), 'p2': circle_cross(_cb, _rb, WINDOW_OUTER_R, (-21.4761, -27.6365)), 'p3': circle_cross(_ca, _ra, WINDOW_OUTER_R, (19.137, -29.3048)), 'ca': _ca, 'cb': _cb}
@@ -96,14 +76,34 @@ def step(CURVE_X, CURVE_Y, SPOKE_CURVE_R, SPOKE_W, WHEEL_T, WINDOW_INNER_R, WIND
     _face = scad.make_face_from_sketch_rface(sketch=_s, profile='a0', require_fully_constrained=True)
     _tool = scad.extrude_rsolid(profile=_face, direction=(0.0, 0.0, 1.0), distance=3 * WHEEL_T)
     _tools = scad.radial_pattern_rsolidlist(shape=_tool, center=(0.0, 0.0, 0.0), axis=(0.0, 0.0, 1.0), count=4, total_rotation_angle=360.0)
-    after = scad.union_rsolid(before, _tools)
+    after = scad.cut_rsolid(before, _tools)
+    return (after,)
+```
+
+Option B:
+```python
+def step(CURVE_X, CURVE_Y, SPOKE_CURVE_R, SPOKE_W, WHEEL_T, WINDOW_INNER_R, WINDOW_OUTER_R, before):
+    _ca = (CURVE_X, CURVE_Y)
+    _cb = rotate_xy(_ca, -90.0)
+    _ra, _rb = (SPOKE_CURVE_R + SPOKE_W / 2, SPOKE_CURVE_R - SPOKE_W / 2)
+    _points = {'p0': circle_cross(_ca, _ra, WINDOW_INNER_R, (-3.0853, -8.4547)), 'p1': circle_cross(_cb, _rb, WINDOW_INNER_R, (-8.4995, -2.9594)), 'p2': circle_cross(_cb, _rb, WINDOW_OUTER_R, (-21.4761, -27.6365)), 'p3': circle_cross(_ca, _ra, WINDOW_OUTER_R, (19.137, -29.3048)), 'ca': _ca, 'cb': _cb}
+    _s = scad.make_sketch_rsketch(name='curved_window', plane={'origin': (0.0, 0.0, -WHEEL_T), 'x_axis': (1.0, 0.0, 0.0), 'y_axis': (0.0, -1.0, 0.0)})
+    _s = dimension_points(_s, _points)
+    for _i, (_start, _end, _center) in enumerate((('p1', 'p0', 'datum'), ('p1', 'p2', 'cb'), ('p2', 'p3', 'datum'), ('p0', 'p3', 'ca'))):
+        _s = scad.add_arc_rsketch(sketch=_s, entity_id=f'a{_i}', start=_start, end=_end, center=_center)
+    _s = scad.constrain_radius_rsketch(sketch=_s, circle='a0', value=WINDOW_INNER_R)
+    _s = scad.constrain_radius_rsketch(sketch=_s, circle='a2', value=WINDOW_OUTER_R)
+    _face = scad.make_face_from_sketch_rface(sketch=_s, profile='a0', require_fully_constrained=True)
+    _tool = scad.extrude_rsolid(profile=_face, direction=(0.0, 0.0, 1.0), distance=3 * WHEEL_T)
+    _tools = scad.radial_pattern_rsolidlist(shape=_tool, center=(0.0, 0.0, 0.0), axis=(0.0, 0.0, 1.0), count=4, total_rotation_angle=360.0)
+    after = scad.cut_rsolid(before, _tools)
     return (after,)
 ```
 
 Option C:
 ```python
-def step(CURVE_X, SPOKE_CURVE_R, SPOKE_W, WHEEL_T, WINDOW_INNER_R, WINDOW_OUTER_R, before):
-    _ca = (CURVE_X, WINDOW_INNER_R)
+def step(CURVE_X, CURVE_Y, SPOKE_CURVE_R, SPOKE_W, WHEEL_T, WINDOW_INNER_R, WINDOW_OUTER_R, before):
+    _ca = (CURVE_X, CURVE_Y)
     _cb = rotate_xy(_ca, -90.0)
     _ra, _rb = (SPOKE_CURVE_R + SPOKE_W / 2, SPOKE_CURVE_R - SPOKE_W / 2)
     _points = {'p0': circle_cross(_ca, _ra, WINDOW_INNER_R, (-3.0853, -8.4547)), 'p1': circle_cross(_cb, _rb, WINDOW_INNER_R, (-8.4995, -2.9594)), 'p2': circle_cross(_cb, _rb, WINDOW_OUTER_R, (-21.4761, -27.6365)), 'p3': circle_cross(_ca, _ra, WINDOW_OUTER_R, (19.137, -29.3048)), 'ca': _ca, 'cb': _cb}
@@ -135,7 +135,7 @@ def step(CURVE_X, CURVE_Y, SPOKE_CURVE_R, SPOKE_W, WHEEL_T, WINDOW_INNER_R, WIND
     _s = scad.constrain_radius_rsketch(sketch=_s, circle='a2', value=WINDOW_OUTER_R)
     _face = scad.make_face_from_sketch_rface(sketch=_s, profile='a0', require_fully_constrained=True)
     _tool = scad.extrude_rsolid(profile=_face, direction=(0.0, 0.0, 1.0), distance=3 * WHEEL_T)
-    _tools = scad.radial_pattern_rsolidlist(shape=_tool, center=(0.0, 0.0, 0.0), axis=(0.0, 0.0, 1.0), count=4, total_rotation_angle=360.0)
+    _tools = scad.radial_pattern_rsolidlist(shape=_tool, center=(0.0, 0.0, 0.0), axis=(0.0, 0.0, 1.0), count=4, total_rotation_angle=180.0)
     after = scad.cut_rsolid(before, _tools)
     return (after,)
 ```

@@ -82,7 +82,7 @@ def _(auxiliary_tip_round):
     return (model,)
 ```
 
-Image 1 shows `before`, image 2 shows `after`. Each image shows the part in three panels: two opposite isometric views (left: camera at +X,-Y,+Z; middle: camera at -X,+Y,-Z; Z up) and an X-ray wireframe from the left view's direction (visible edges solid, hidden edges dashed). All images in this question share the same scale and framing.
+Image 1 shows `before`, image 2 shows `after`. Each image shows the part in four panels: two opposite isometric views (camera at +X,-Y,+Z, then at -X,+Y,-Z; Z up), an X-ray wireframe from the first view's direction (visible edges solid, hidden edges dashed), and a DETAIL panel that zooms on the orange box drawn in one of the views. All images in this question share the same scale, framing and zoom box.
 
 Which operation turns `before` into `after`?
 
@@ -99,22 +99,22 @@ def step(BODY_W, CLIP_Y, POCKET_D, POCKET_H, POCKET_W, SPRING_SLOPE, before):
 
 Option B:
 ```python
-def step(BODY_W, POCKET_D, POCKET_H, POCKET_W, POCKET_Z, WIRE_TOP, before):
+def step(BODY_W, CLIP_Y, POCKET_D, POCKET_H, POCKET_W, POCKET_Z, before):
     _tools = []
     for _sx in (-1, 1):
         for _sy in (-1, 1):
-            _tools.append(scad.make_box_rsolid(width=POCKET_W + 2, height=POCKET_D, depth=POCKET_H, bottom_face_center=(_sx * (BODY_W / 2 - POCKET_W / 2 + 1), _sy * WIRE_TOP, POCKET_Z)))
+            _tools.append(scad.make_box_rsolid(width=POCKET_W + 2, height=POCKET_D, depth=POCKET_H, bottom_face_center=(_sx * (BODY_W / 2 - POCKET_W / 2 + 1), _sy * CLIP_Y, POCKET_Z)))
     after = scad.cut_rsolid(before, _tools)
     return (after,)
 ```
 
 Option C:
 ```python
-def step(BODY_W, CLIP_Y, POCKET_D, POCKET_H, POCKET_W, POCKET_Z, before):
+def step(BODY_W, POCKET_D, POCKET_H, POCKET_W, POCKET_Z, WIRE_TOP, before):
     _tools = []
     for _sx in (-1, 1):
         for _sy in (-1, 1):
-            _tools.append(scad.make_box_rsolid(width=POCKET_W + 2, height=POCKET_D, depth=POCKET_H, bottom_face_center=(_sx * (BODY_W / 2 - POCKET_W / 2 + 1), _sy * CLIP_Y, POCKET_Z)))
+            _tools.append(scad.make_box_rsolid(width=POCKET_W + 2, height=POCKET_D, depth=POCKET_H, bottom_face_center=(_sx * (BODY_W / 2 - POCKET_W / 2 + 1), _sy * WIRE_TOP, POCKET_Z)))
     after = scad.cut_rsolid(before, _tools)
     return (after,)
 ```

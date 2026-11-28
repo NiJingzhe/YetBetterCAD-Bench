@@ -97,7 +97,7 @@ def polygon_face(name, points, plane):
     return scad.make_face_from_sketch_rface(sketch=_s, profile="e0", require_fully_constrained=True)
 ```
 
-Image 1 shows `before`, image 2 shows `after`. Each image shows the part in three panels: two opposite isometric views (left: camera at +X,-Y,+Z; middle: camera at -X,+Y,-Z; Z up) and an X-ray wireframe from the left view's direction (visible edges solid, hidden edges dashed). All images in this question share the same scale and framing.
+Image 1 shows `before`, image 2 shows `after`. Each image shows the part in four panels: two opposite isometric views (camera at +X,-Y,+Z, then at -X,+Y,-Z; Z up), an X-ray wireframe from the first view's direction (visible edges solid, hidden edges dashed), and a DETAIL panel that zooms on the orange box drawn in one of the views. All images in this question share the same scale, framing and zoom box.
 
 Which operation turns `before` into `after`?
 
@@ -120,7 +120,7 @@ def step(CASE_H, CASE_L, CASE_W, CASE_X, DRAFT_A, before):
     _y = CASE_W / 2
     _end_y = _y - CASE_L / 2 * math.tan(math.radians(DRAFT_A))
     _face = polygon_face('housing_outline', [(_x0, -_end_y), (CASE_X, -_y), (_x1, -_end_y), (_x1, _end_y), (CASE_X, _y), (_x0, _end_y)], {'origin': (0.0, 0.0, -CASE_H / 2), 'x_axis': (1.0, 0.0, 0.0), 'y_axis': (0.0, 1.0, 0.0)})
-    _housing = scad.extrude_rsolid(profile=_face, direction=(0.0, 0.0, 1.0), distance=CASE_H)
+    _housing = scad.extrude_rsolid(profile=_face, direction=(0.0, 0.0, -1.0), distance=CASE_H)
     after = scad.union_rsolid(before, _housing)
     return (after,)
 ```
@@ -133,7 +133,7 @@ def step(CASE_H, CASE_L, CASE_W, CASE_X, DRAFT_A, before):
     _end_y = _y - CASE_L / 2 * math.tan(math.radians(DRAFT_A))
     _face = polygon_face('housing_outline', [(_x0, -_end_y), (CASE_X, -_y), (_x1, -_end_y), (_x1, _end_y), (CASE_X, _y), (_x0, _end_y)], {'origin': (0.0, 0.0, -CASE_H / 2), 'x_axis': (1.0, 0.0, 0.0), 'y_axis': (0.0, 1.0, 0.0)})
     _housing = scad.extrude_rsolid(profile=_face, direction=(0.0, 0.0, 1.0), distance=CASE_H)
-    after = scad.cut_rsolid(before, _housing)
+    after = scad.union_rsolid(before, _housing)
     return (after,)
 ```
 
@@ -144,8 +144,8 @@ def step(CASE_H, CASE_L, CASE_W, CASE_X, DRAFT_A, before):
     _y = CASE_W / 2
     _end_y = _y - CASE_L / 2 * math.tan(math.radians(DRAFT_A))
     _face = polygon_face('housing_outline', [(_x0, -_end_y), (CASE_X, -_y), (_x1, -_end_y), (_x1, _end_y), (CASE_X, _y), (_x0, _end_y)], {'origin': (0.0, 0.0, -CASE_H / 2), 'x_axis': (1.0, 0.0, 0.0), 'y_axis': (0.0, 1.0, 0.0)})
-    _housing = scad.extrude_rsolid(profile=_face, direction=(0.0, 0.0, -1.0), distance=CASE_H)
-    after = scad.union_rsolid(before, _housing)
+    _housing = scad.extrude_rsolid(profile=_face, direction=(0.0, 0.0, 1.0), distance=CASE_H)
+    after = scad.cut_rsolid(before, _housing)
     return (after,)
 ```
 

@@ -41,7 +41,7 @@ def _(exposed_edge_rounds):
     return (model,)
 ```
 
-Image 1 shows `before`, image 2 shows `after`. Each image shows the part in three panels: two opposite isometric views (left: camera at +X,-Y,+Z; middle: camera at -X,+Y,-Z; Z up) and an X-ray wireframe from the left view's direction (visible edges solid, hidden edges dashed). All images in this question share the same scale and framing.
+Image 1 shows `before`, image 2 shows `after`. Each image shows the part in four panels: two opposite isometric views (camera at +X,-Y,+Z, then at -X,+Y,-Z; Z up), an X-ray wireframe from the first view's direction (visible edges solid, hidden edges dashed), and a DETAIL panel that zooms on the orange box drawn in one of the views. All images in this question share the same scale, framing and zoom box.
 
 Which operation turns `before` into `after`?
 
@@ -100,7 +100,7 @@ Option C:
 def step(DEPTH, END_T, NOTCH_W, PITCH, SLOT_Y, WINDOW_H, before):
     _tools = []
     for _i in range(2):
-        _s = scad.make_sketch_rsketch(name=f'connecting_slot_{_i}', plane={'origin': (0, 0, END_T + WINDOW_H + _i * PITCH), 'x_axis': (1, 0, 0), 'y_axis': (0, -1, 0)})
+        _s = scad.make_sketch_rsketch(name=f'connecting_slot_{_i}', plane={'origin': (0, 0, END_T + WINDOW_H + _i * PITCH), 'x_axis': (1, 0, 0), 'y_axis': (0, 1, 0)})
         for _pid, _x, _y in (('a', -NOTCH_W / 2, -DEPTH / 2 - 3), ('b', NOTCH_W / 2, -DEPTH / 2 - 3), ('c', NOTCH_W / 2, SLOT_Y), ('d', -NOTCH_W / 2, SLOT_Y), ('center', 0, SLOT_Y)):
             _s = scad.add_point_rsketch(sketch=_s, point_id=_pid, x=_x, y=_y)
         _s = scad.add_line_rsketch(sketch=_s, entity_id='bottom', start='a', end='b')
@@ -115,7 +115,7 @@ def step(DEPTH, END_T, NOTCH_W, PITCH, SLOT_Y, WINDOW_H, before):
         _s = scad.constrain_radius_rsketch(sketch=_s, circle='end', value=NOTCH_W / 2)
         _s = scad.constrain_length_rsketch(sketch=_s, line='left', value=SLOT_Y + DEPTH / 2 + 3)
         _face = scad.make_face_from_sketch_rface(sketch=_s, profile='bottom', require_fully_constrained=True)
-        _tools.append(scad.extrude_rsolid(profile=_face, direction=(0, 0, 1), distance=PITCH - WINDOW_H))
+        _tools.append(scad.extrude_rsolid(profile=_face, direction=(0, 0, -1), distance=PITCH - WINDOW_H))
     after = scad.cut_rsolid(before, _tools)
     return (after,)
 ```

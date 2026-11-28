@@ -87,17 +87,17 @@ def stations(x_first, pitch, end_shift, overlap):
     return _stations
 ```
 
-Image 1 shows `before`, image 2 shows `after`. Each image shows the part in three panels: two opposite isometric views (left: camera at +X,-Y,+Z; middle: camera at -X,+Y,-Z; Z up) and an X-ray wireframe from the left view's direction (visible edges solid, hidden edges dashed). All images in this question share the same scale and framing.
+Image 1 shows `before`, image 2 shows `after`. Each image shows the part in four panels: two opposite isometric views (camera at +X,-Y,+Z, then at -X,+Y,-Z; Z up), an X-ray wireframe from the first view's direction (visible edges solid, hidden edges dashed), and a DETAIL panel that zooms on the orange box drawn in one of the views. All images in this question share the same scale, framing and zoom box.
 
 Which operation turns `before` into `after`?
 
 Option A:
 ```python
-def step(FIRST, OVERLAP, SHIFT, TAIL_BACK, TAIL_D, TAIL_H, TAIL_W, TANG_H, X, Y, Z, before):
+def step(FIRST, OVERLAP, PITCH, SHIFT, TAIL_BACK, TAIL_D, TAIL_H, TAIL_W, X, Y, Z, before):
     _body = before
-    for _i, (_a, _b) in enumerate(stations(x_first=X + FIRST, pitch=TANG_H, end_shift=SHIFT, overlap=OVERLAP)):
+    for _i, (_a, _b) in enumerate(stations(x_first=X + FIRST, pitch=PITCH, end_shift=SHIFT, overlap=OVERLAP)):
         _width = TAIL_W - (_a - _b)
-        _face = polygon_face(name=f'tail_{_i}', plane={'origin': ((_a + _b - _width) / 2, Y + TAIL_BACK, Z - TAIL_H), 'x_axis': (1, 0, 0), 'y_axis': (0, 1, 0)}, points=[(0, 0), (_width, 0), (_width, TAIL_D), (0, TAIL_D)])
+        _face = polygon_face(name=f'tail_{_i}', plane={'origin': ((_a + _b - _width) / 2, Y + TAIL_BACK, Z - TAIL_H), 'x_axis': (1, 0, 0), 'y_axis': (0, -1, 0)}, points=[(0, 0), (_width, 0), (_width, TAIL_D), (0, TAIL_D)])
         _body = scad.union_rsolid(_body, scad.extrude_rsolid(profile=_face, direction=(0, 0, 1), distance=TAIL_H))
     after = _body
     return (after,)
@@ -110,19 +110,19 @@ def step(FIRST, OVERLAP, PITCH, SHIFT, TAIL_BACK, TAIL_D, TAIL_H, TAIL_W, X, Y, 
     for _i, (_a, _b) in enumerate(stations(x_first=X + FIRST, pitch=PITCH, end_shift=SHIFT, overlap=OVERLAP)):
         _width = TAIL_W - (_a - _b)
         _face = polygon_face(name=f'tail_{_i}', plane={'origin': ((_a + _b - _width) / 2, Y + TAIL_BACK, Z - TAIL_H), 'x_axis': (1, 0, 0), 'y_axis': (0, 1, 0)}, points=[(0, 0), (_width, 0), (_width, TAIL_D), (0, TAIL_D)])
-        _body = scad.union_rsolid(_body, scad.extrude_rsolid(profile=_face, direction=(0, 0, 1), distance=TAIL_H))
+        _body = scad.cut_rsolid(_body, scad.extrude_rsolid(profile=_face, direction=(0, 0, 1), distance=TAIL_H))
     after = _body
     return (after,)
 ```
 
 Option C:
 ```python
-def step(FIRST, OVERLAP, PITCH, SHIFT, TAIL_BACK, TAIL_D, TAIL_H, TAIL_W, X, Y, Z, before):
+def step(FIRST, OVERLAP, SHIFT, TAIL_BACK, TAIL_D, TAIL_H, TAIL_W, TANG_H, X, Y, Z, before):
     _body = before
-    for _i, (_a, _b) in enumerate(stations(x_first=X + FIRST, pitch=PITCH, end_shift=SHIFT, overlap=OVERLAP)):
+    for _i, (_a, _b) in enumerate(stations(x_first=X + FIRST, pitch=TANG_H, end_shift=SHIFT, overlap=OVERLAP)):
         _width = TAIL_W - (_a - _b)
         _face = polygon_face(name=f'tail_{_i}', plane={'origin': ((_a + _b - _width) / 2, Y + TAIL_BACK, Z - TAIL_H), 'x_axis': (1, 0, 0), 'y_axis': (0, 1, 0)}, points=[(0, 0), (_width, 0), (_width, TAIL_D), (0, TAIL_D)])
-        _body = scad.cut_rsolid(_body, scad.extrude_rsolid(profile=_face, direction=(0, 0, 1), distance=TAIL_H))
+        _body = scad.union_rsolid(_body, scad.extrude_rsolid(profile=_face, direction=(0, 0, 1), distance=TAIL_H))
     after = _body
     return (after,)
 ```
@@ -133,7 +133,7 @@ def step(FIRST, OVERLAP, PITCH, SHIFT, TAIL_BACK, TAIL_D, TAIL_H, TAIL_W, X, Y, 
     _body = before
     for _i, (_a, _b) in enumerate(stations(x_first=X + FIRST, pitch=PITCH, end_shift=SHIFT, overlap=OVERLAP)):
         _width = TAIL_W - (_a - _b)
-        _face = polygon_face(name=f'tail_{_i}', plane={'origin': ((_a + _b - _width) / 2, Y + TAIL_BACK, Z - TAIL_H), 'x_axis': (1, 0, 0), 'y_axis': (0, -1, 0)}, points=[(0, 0), (_width, 0), (_width, TAIL_D), (0, TAIL_D)])
+        _face = polygon_face(name=f'tail_{_i}', plane={'origin': ((_a + _b - _width) / 2, Y + TAIL_BACK, Z - TAIL_H), 'x_axis': (1, 0, 0), 'y_axis': (0, 1, 0)}, points=[(0, 0), (_width, 0), (_width, TAIL_D), (0, TAIL_D)])
         _body = scad.union_rsolid(_body, scad.extrude_rsolid(profile=_face, direction=(0, 0, 1), distance=TAIL_H))
     after = _body
     return (after,)

@@ -127,22 +127,11 @@ def rectangle_face(name, width, height, origin, x_axis=(1, 0, 0), y_axis=(0, 1, 
     return scad.make_face_from_sketch_rface(sketch=_s, profile="e0", require_fully_constrained=True)
 ```
 
-Image 1 shows `before`, image 2 shows `after`. Each image shows the part in three panels: two opposite isometric views (left: camera at +X,-Y,+Z; middle: camera at -X,+Y,-Z; Z up) and an X-ray wireframe from the left view's direction (visible edges solid, hidden edges dashed). All images in this question share the same scale and framing.
+Image 1 shows `before`, image 2 shows `after`. Each image shows the part in four panels: two opposite isometric views (camera at +X,-Y,+Z, then at -X,+Y,-Z; Z up), an X-ray wireframe from the first view's direction (visible edges solid, hidden edges dashed), and a DETAIL panel that zooms on the orange box drawn in one of the views. All images in this question share the same scale, framing and zoom box.
 
 Which operation turns `before` into `after`?
 
 Option A:
-```python
-def step(CABLE_H, COVER_EDGE_Z, COVER_FRONT, FLANGE_D, FLANGE_T, FLANGE_W, before):
-    _face = rectangle_face(name='bezel', width=CABLE_H, height=FLANGE_D, origin=(0, 0, 0))
-    _flat = scad.extrude_rsolid(profile=_face, direction=(0, 0, 1), distance=FLANGE_T)
-    _face = rectangle_face(name='cover_plinth', width=FLANGE_W, height=FLANGE_D / 2 - COVER_FRONT, origin=(0, (FLANGE_D / 2 + COVER_FRONT) / 2, 0))
-    _plinth = scad.extrude_rsolid(profile=_face, direction=(0, 0, 1), distance=COVER_EDGE_Z)
-    after = scad.union_rsolid(before, [_flat, _plinth])
-    return (after,)
-```
-
-Option B:
 ```python
 def step(COVER_EDGE_Z, COVER_FRONT, FLANGE_D, FLANGE_T, FLANGE_W, before):
     _face = rectangle_face(name='bezel', width=FLANGE_W, height=FLANGE_D, origin=(0, 0, 0))
@@ -153,10 +142,21 @@ def step(COVER_EDGE_Z, COVER_FRONT, FLANGE_D, FLANGE_T, FLANGE_W, before):
     return (after,)
 ```
 
-Option C:
+Option B:
 ```python
 def step(COVER_EDGE_Z, COVER_FRONT, FLANGE_D, FLANGE_T, FLANGE_W, before):
     _face = rectangle_face(name='bezel', width=FLANGE_W, height=FLANGE_D, origin=(0, 0, 0))
+    _flat = scad.extrude_rsolid(profile=_face, direction=(0, 0, 1), distance=FLANGE_T)
+    _face = rectangle_face(name='cover_plinth', width=FLANGE_W, height=FLANGE_D / 2 - COVER_FRONT, origin=(0, (FLANGE_D / 2 + COVER_FRONT) / 2, 0))
+    _plinth = scad.extrude_rsolid(profile=_face, direction=(0, 0, -1), distance=COVER_EDGE_Z)
+    after = scad.union_rsolid(before, [_flat, _plinth])
+    return (after,)
+```
+
+Option C:
+```python
+def step(CABLE_H, COVER_EDGE_Z, COVER_FRONT, FLANGE_D, FLANGE_T, FLANGE_W, before):
+    _face = rectangle_face(name='bezel', width=CABLE_H, height=FLANGE_D, origin=(0, 0, 0))
     _flat = scad.extrude_rsolid(profile=_face, direction=(0, 0, 1), distance=FLANGE_T)
     _face = rectangle_face(name='cover_plinth', width=FLANGE_W, height=FLANGE_D / 2 - COVER_FRONT, origin=(0, (FLANGE_D / 2 + COVER_FRONT) / 2, 0))
     _plinth = scad.extrude_rsolid(profile=_face, direction=(0, 0, 1), distance=COVER_EDGE_Z)
@@ -168,7 +168,7 @@ Option D:
 ```python
 def step(COVER_EDGE_Z, COVER_FRONT, FLANGE_D, FLANGE_T, FLANGE_W, before):
     _face = rectangle_face(name='bezel', width=FLANGE_W, height=FLANGE_D, origin=(0, 0, 0))
-    _flat = scad.extrude_rsolid(profile=_face, direction=(0, 0, -1), distance=FLANGE_T)
+    _flat = scad.extrude_rsolid(profile=_face, direction=(0, 0, 1), distance=FLANGE_T)
     _face = rectangle_face(name='cover_plinth', width=FLANGE_W, height=FLANGE_D / 2 - COVER_FRONT, origin=(0, (FLANGE_D / 2 + COVER_FRONT) / 2, 0))
     _plinth = scad.extrude_rsolid(profile=_face, direction=(0, 0, 1), distance=COVER_EDGE_Z)
     after = scad.union_rsolid(before, [_flat, _plinth])

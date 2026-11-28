@@ -44,7 +44,7 @@ def face_sel(kind, normal=None, center=None, area=None):
     return ql.faces().where(ql.and_(*_p))
 ```
 
-Image 1 shows `before`, image 2 shows `after`. Each image shows the part in three panels: two opposite isometric views (left: camera at +X,-Y,+Z; middle: camera at -X,+Y,-Z; Z up) and an X-ray wireframe from the left view's direction (visible edges solid, hidden edges dashed). All images in this question share the same scale and framing.
+Image 1 shows `before`, image 2 shows `after`. Each image shows the part in four panels: two opposite isometric views (camera at +X,-Y,+Z, then at -X,+Y,-Z; Z up), an X-ray wireframe from the first view's direction (visible edges solid, hidden edges dashed), and a DETAIL panel that zooms on the orange box drawn in one of the views. All images in this question share the same scale, framing and zoom box.
 
 Which operation turns `before` into `after`?
 
@@ -54,21 +54,11 @@ def step(BASE_R, GRIP_R, SHOULDER_RUN, SHOULDER_Y, before):
     _top = face_sel(kind='PLANE', normal=(0.0, 1.0, 0.0), center={'y': (SHOULDER_Y - 0.01, SHOULDER_Y + 0.01)})
     _base = face_sel(kind='CYLINDER')
     _edges = _top.shared_boundary(_base, to_kind='edge').exactly(1).resolve(before)
-    after = scad.chamfer_rsolid(solid=before, edges=_edges, distance=BASE_R - GRIP_R, angle=math.degrees(math.atan(SHOULDER_RUN / (BASE_R - GRIP_R))), reference_direction=(0.0, -1.0, 0.0))
-    return (after,)
-```
-
-Option B:
-```python
-def step(BASE_R, GRIP_R, SHOULDER_RUN, SHOULDER_Y, before):
-    _top = face_sel(kind='PLANE', normal=(0.0, 1.0, 0.0), center={'y': (SHOULDER_Y - 0.01, SHOULDER_Y + 0.01)})
-    _base = face_sel(kind='CYLINDER')
-    _edges = _top.shared_boundary(_base, to_kind='edge').exactly(1).resolve(before)
     after = scad.chamfer_rsolid(solid=before, edges=_edges, distance=BASE_R - GRIP_R, angle=math.degrees(math.atan(SHOULDER_RUN / (BASE_R - GRIP_R))), reference_direction=(0.0, 1.0, 0.0))
     return (after,)
 ```
 
-Option C:
+Option B:
 ```python
 def step(BASE_R, GRIP_R, SHOULDER_Y, before):
     _top = face_sel(kind='PLANE', normal=(0.0, 1.0, 0.0), center={'y': (SHOULDER_Y - 0.01, SHOULDER_Y + 0.01)})
@@ -78,13 +68,23 @@ def step(BASE_R, GRIP_R, SHOULDER_Y, before):
     return (after,)
 ```
 
-Option D:
+Option C:
 ```python
 def step(BASE_R, GRIP_R, RECESS_R, SHOULDER_RUN, SHOULDER_Y, before):
     _top = face_sel(kind='PLANE', normal=(0.0, 1.0, 0.0), center={'y': (SHOULDER_Y - 0.01, SHOULDER_Y + 0.01)})
     _base = face_sel(kind='CYLINDER')
     _edges = _top.shared_boundary(_base, to_kind='edge').exactly(1).resolve(before)
     after = scad.chamfer_rsolid(solid=before, edges=_edges, distance=BASE_R - GRIP_R, angle=math.degrees(math.atan(SHOULDER_RUN / (BASE_R - RECESS_R))), reference_direction=(0.0, 1.0, 0.0))
+    return (after,)
+```
+
+Option D:
+```python
+def step(BASE_R, GRIP_R, SHOULDER_RUN, SHOULDER_Y, before):
+    _top = face_sel(kind='PLANE', normal=(0.0, 1.0, 0.0), center={'y': (SHOULDER_Y - 0.01, SHOULDER_Y + 0.01)})
+    _base = face_sel(kind='CYLINDER')
+    _edges = _top.shared_boundary(_base, to_kind='edge').exactly(1).resolve(before)
+    after = scad.chamfer_rsolid(solid=before, edges=_edges, distance=BASE_R - GRIP_R, angle=math.degrees(math.atan(SHOULDER_RUN / (BASE_R - GRIP_R))), reference_direction=(0.0, -1.0, 0.0))
     return (after,)
 ```
 

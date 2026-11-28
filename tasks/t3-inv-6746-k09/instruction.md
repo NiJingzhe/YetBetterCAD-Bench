@@ -44,14 +44,14 @@ def _(rear_scallop_pattern):
     return (model,)
 ```
 
-Image 1 shows `before`, image 2 shows `after`. Each image shows the part in three panels: two opposite isometric views (left: camera at +X,-Y,+Z; middle: camera at -X,+Y,-Z; Z up) and an X-ray wireframe from the left view's direction (visible edges solid, hidden edges dashed). All images in this question share the same scale and framing.
+Image 1 shows `before`, image 2 shows `after`. Each image shows the part in four panels: two opposite isometric views (camera at +X,-Y,+Z, then at -X,+Y,-Z; Z up), an X-ray wireframe from the first view's direction (visible edges solid, hidden edges dashed), and a DETAIL panel that zooms on the orange box drawn in one of the views. All images in this question share the same scale, framing and zoom box.
 
 Which operation turns `before` into `after`?
 
 Option A:
 ```python
-def step(POCKET_D, POCKET_H, POCKET_W, POCKET_Y, RIM_H, before):
-    _tool = scad.make_box_rsolid(width=POCKET_W, height=POCKET_D, depth=POCKET_H + 2.0, bottom_face_center=(0, POCKET_Y, RIM_H / 2 - POCKET_H))
+def step(BODY_H, POCKET_D, POCKET_H, POCKET_W, POCKET_Y, before):
+    _tool = scad.make_box_rsolid(width=POCKET_W, height=POCKET_D, depth=POCKET_H + 2.0, bottom_face_center=(0, POCKET_Y, BODY_H / 2 - POCKET_H))
     after = scad.cut_rsolid(before, _tool)
     return (after,)
 ```
@@ -66,16 +66,16 @@ def step(BODY_H, POCKET_D, POCKET_H, POCKET_W, POCKET_Y, before):
 
 Option C:
 ```python
-def step(BODY_H, POCKET_D, POCKET_H, POCKET_W, POCKET_Y, before):
-    _tool = scad.make_box_rsolid(width=POCKET_W, height=POCKET_D, depth=POCKET_H + 2.0, bottom_face_center=(0, POCKET_Y, BODY_H / 2 - POCKET_H))
+def step(BODY_H, BODY_W, POCKET_H, POCKET_W, POCKET_Y, before):
+    _tool = scad.make_box_rsolid(width=POCKET_W, height=BODY_W, depth=POCKET_H + 2.0, bottom_face_center=(0, POCKET_Y, BODY_H / 2 - POCKET_H))
     after = scad.cut_rsolid(before, _tool)
     return (after,)
 ```
 
 Option D:
 ```python
-def step(BODY_H, BODY_W, POCKET_H, POCKET_W, POCKET_Y, before):
-    _tool = scad.make_box_rsolid(width=POCKET_W, height=BODY_W, depth=POCKET_H + 2.0, bottom_face_center=(0, POCKET_Y, BODY_H / 2 - POCKET_H))
+def step(POCKET_D, POCKET_H, POCKET_W, POCKET_Y, RIM_H, before):
+    _tool = scad.make_box_rsolid(width=POCKET_W, height=POCKET_D, depth=POCKET_H + 2.0, bottom_face_center=(0, POCKET_Y, RIM_H / 2 - POCKET_H))
     after = scad.cut_rsolid(before, _tool)
     return (after,)
 ```
