@@ -10,6 +10,9 @@ $PY tools/scan_sim.py --catalog build/bench_100/catalog.csv --task scan2step bui
 $PY tools/render_views.py --catalog build/bench_100/catalog.csv --task vision2step build/vision_out
 $PY tools/case_stats.py data/cases-sample-300 build/code_cases_stats.csv
 $PY tools/extract_steps.py --batch data/cases-sample-300 build/code_states
-$PY tools/build_op_tasks.py data/cases-sample-300 build/code_states build/code_cases_stats.csv build/op_tasks --n 33
-$PY tools/export_harbor.py --bench build/bench_100 --scans build/scan_out \
-    --views build/vision_out --ops build/op_tasks --out tasks
+for m in 1 2 3; do  # single operations, then 2- and 3-operation chains, on the same 33 programs
+  $PY tools/build_op_tasks.py data/cases-sample-300 build/code_states build/code_cases_stats.csv \
+      build/op_tasks_c$m --chain $m --case-list tools/t3_cases.csv --jobs 8
+done
+$PY tools/export_harbor.py --bench build/bench_100 --scans build/scan_out --views build/vision_out \
+    --ops build/op_tasks_c1 build/op_tasks_c2 build/op_tasks_c3 --out tasks

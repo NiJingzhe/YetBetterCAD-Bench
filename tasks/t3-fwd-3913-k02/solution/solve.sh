@@ -1,3 +1,3 @@
 #!/bin/bash
 # Oracle: write the correct letter.
-echo C > /workspace/answer.txt
+echo B > /workspace/answer.txt

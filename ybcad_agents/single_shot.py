@@ -1,8 +1,9 @@
 """Non-agentic Harbor agent for T3: one model call, no tools, no follow-up turns.
 
 The task instruction and the task's images are sent in a single OpenAI-compatible
-Chat Completions request. The first A-D answer in the reply is written to
-/workspace/answer.txt for the verifier.
+Chat Completions request. The model must write its reasoning and end with a line
+"Answer: X"; that letter is written to /workspace/answer.txt for the verifier. A reply
+without such a line counts as no answer.
 
   PYTHONPATH=. harbor run -p tasks -i "t3-*" \\
       -a ybcad_agents.single_shot:SingleShotAgent -m openai/<model> --effort medium
@@ -28,7 +29,9 @@ from harbor.models.agent.context import AgentContext
 
 INPUT_DIR = "/workspace/inputs"
 ANSWER_PATH = "/workspace/answer.txt"
-REPLY_RULE = "Reply with a single letter: A, B, C or D."
+REPLY_RULE = ("First explain your reasoning step by step: what the code does to the part and how each "
+              "candidate agrees or disagrees with it. Then end your reply with a final line of the form "
+              "\"Answer: X\", where X is one of A, B, C or D.")
 
 
 def single_shot_prompt(instruction: str) -> str:
@@ -40,12 +43,9 @@ def single_shot_prompt(instruction: str) -> str:
 
 
 def parse_letter(reply: str) -> str:
-    """'Answer: B' style first, else the last standalone A-D in the reply."""
-    m = re.search(r"answer\s*(?:is)?\s*[:：]?\s*\**\(?([ABCD])\b", reply, re.I)
-    if m:
-        return m.group(1).upper()
-    letters = re.findall(r"\b([ABCD])\b", reply)
-    return letters[-1] if letters else ""
+    """The letter on the last 'Answer: X' line; '' if the reply has none."""
+    found = re.findall(r"\banswer\W{0,3}[:：]\W{0,3}([ABCD])\b", reply, re.I)
+    return found[-1].upper() if found else ""
 
 
 class SingleShotAgent(BaseAgent):

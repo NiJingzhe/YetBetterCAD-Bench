@@ -5,7 +5,7 @@
 Several jobs (e.g. a rerun of tasks whose agent setup failed) are merged; a task counts
 once, from the first job where it was graded.
 
-Prints accuracy overall, forward vs inverse, per operation role, which distractor kind
+Prints accuracy overall, per number of chained operations, per operation role, which distractor kind
 the model picked when wrong, exceptions, and token use.
 """
 import json
@@ -19,7 +19,7 @@ def main(items_path, jobs):
     for line in open(items_path):
         it = json.loads(line)
         kind = "fwd" if it["type"] == "op_forward_mcq" else "inv"
-        items[f"t3-{kind}-{it['case']}-k{it['step']:02d}"] = it
+        items[it.get("task") or f"t3-{kind}-{it['case']}-k{it['step']:02d}"] = it
     acc = defaultdict(list)
     picked_wrong = Counter()
     exceptions = Counter()
@@ -29,7 +29,7 @@ def main(items_path, jobs):
     trials = [t for job in jobs for t in sorted(Path(job).glob("t3-*__*"))]
     for trial in trials:
         name = trial.name.split("__")[0]
-        if name in seen:
+        if name in seen or name not in items:
             continue
         it = items[name]
         res = json.loads((trial / "result.json").read_text()) if (trial / "result.json").exists() else {}
@@ -44,7 +44,8 @@ def main(items_path, jobs):
         ok = float(reward_file.read_text()) >= 1
         given = json.loads((trial / "verifier" / "metrics.json").read_text()).get("given") or ""
         kind = name.split("-")[1]
-        for key in ("all", kind, f"role:{it['role']}", f"{kind}:{it['role']}"):
+        roles = sorted(set(it["role"].split("+")))
+        for key in ["all", kind, f"ops:{it.get('chain', 1)}"] + [f"role:{r}" for r in roles]:
             acc[key].append(ok)
         if not ok:
             picked_wrong[it["options"].get(given, {}).get("kind", "no answer") if given else "no answer"] += 1
@@ -60,8 +61,8 @@ def main(items_path, jobs):
         return f"{k:<22} {sum(v):>4}/{len(v):<4} {100 * sum(v) / len(v):5.1f}%" if v else None
 
     print("accuracy (chance = 25%)")
-    for k in ["all", "fwd", "inv"] + sorted(k for k in acc if k.startswith("role:")) + \
-            sorted(k for k in acc if ":" in k and not k.startswith("role:")):
+    for k in ["all", "fwd", "inv"] + sorted(k for k in acc if k.startswith("ops:")) + \
+            sorted(k for k in acc if k.startswith("role:")):
         r = row(k)
         if r:
             print("  " + r)

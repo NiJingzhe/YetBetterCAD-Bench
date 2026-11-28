@@ -25,6 +25,7 @@ import random
 import subprocess
 import sys
 import traceback
+import types
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -48,12 +49,12 @@ MAX_CAND_STEPS = 8     # steps per case that get variants (chosen by volume chan
 
 # ----------------------------------------------------------------------------- code edits
 
-def canonical(src, before_name, after_name, params=()):
-    """Comment-free cell source with neutral names: def step(...), before, after."""
+def canonical(src, before_name, after_name, params=(), fname="step", in_name="before", out_name="after"):
+    """Comment-free cell source with neutral names: def step(...), before -> after."""
     fdef = ast.parse(src).body[0]
-    fdef.name = "step"
+    fdef.name = fname
     fdef.decorator_list = []
-    ren = {before_name: "before", after_name: "after"}
+    ren = {before_name: in_name, after_name: out_name}
     for n in ast.walk(fdef):
         if isinstance(n, ast.Name) and n.id in ren:
             n.id = ren[n.id]
@@ -61,9 +62,19 @@ def canonical(src, before_name, after_name, params=()):
             n.arg = ren[n.arg]
     # signature lists exactly the names read (some sources omit some)
     reads = {n.id for n in ast.walk(fdef) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)}
-    args = sorted(reads & set(params)) + (["before"] if "before" in reads else [])
+    args = sorted(reads & set(params)) + ([in_name] if in_name in reads else [])
     fdef.args.args = [ast.arg(a) for a in args]
     return ast.unparse(fdef)
+
+
+def canonical_chain(srcs, names, params):
+    """Steps of a chain as step_1, step_2, ...: before -> s1 -> s2 -> ... -> after.
+    names: (input variable, output variable) of each original cell."""
+    m, out = len(srcs), []
+    for i, (src, (inp, outp)) in enumerate(zip(srcs, names)):
+        out.append(canonical(src, inp, outp, params, f"step_{i + 1}",
+                             "before" if i == 0 else f"s{i}", "after" if i == m - 1 else f"s{i + 1}"))
+    return "\n\n".join(out)
 
 
 def _num(node):
@@ -295,6 +306,124 @@ def worker(model_py, features_json, out_dir, seed=0):
         "param_source": "\n\n".join(i["source"] for i in param_cells if i["returns"])}, indent=1))
 
 
+MAX_CHAINS = 4      # chains per case and length that get variants
+MUTS_PER_OP = 8     # code variants per step of a chain
+
+
+def run_chain_variant(chain, j, src, ns, out_step):
+    """Run chain[j:] in a scratch namespace with cell j replaced by `src`; export the result."""
+    from extract_steps import as_occ, write_step
+    try:
+        scratch = dict(ns)
+        res = None
+        for i in range(j, len(chain)):
+            fn, info = chain[i]
+            if i == j:
+                loc = {}
+                exec(compile(ast.parse(src), "<variant>", "exec"), scratch, loc)
+                f = next(iter(loc.values()))
+            else:
+                f = types.FunctionType(fn.__code__, scratch, fn.__name__, fn.__defaults__, fn.__closure__)
+            res = f(*[scratch[a] for a in info["args"]])
+            if isinstance(res, tuple):
+                scratch.update(zip(info["returns"], res))
+        occ = as_occ(res[0] if isinstance(res, tuple) else res)
+        if occ is None:
+            return False
+        write_step(occ, out_step)
+        return True
+    except Exception:
+        return False
+
+
+def chain_worker(model_py, features_json, out_dir, chain_len, seed=0):
+    """Like worker(), for chains of `chain_len` consecutive operations: each variant edits
+    one step of the chain and re-runs the rest of the chain on top of it."""
+    sys.path.insert(0, str(TOOLS))
+    from extract_steps import load_case, call_cell
+    import time
+    out_dir = Path(out_dir)
+    feats = [c for c in json.loads(Path(features_json).read_text())["cells"] if c.get("index")]
+    by_ret = {c["returns"][0]: c for c in feats}
+    feature_vars = {c["returns"][0]: c["index"] for c in feats}
+    mod_src = Path(model_py).read_text()
+    helpers = {n.name: ast.get_source_segment(mod_src, n) for n in ast.parse(mod_src).body
+               if isinstance(n, ast.FunctionDef) and any(ast.unparse(d).startswith("app.function") for d in n.decorator_list)}
+    order, ns, infos = load_case(model_py)
+    cell = {}
+    for fn, info in order:
+        f = by_ret.get(info["returns"][0]) if info["slug"] and info["returns"] else None
+        if f:
+            prev = [a for a in info["reads"] if feature_vars.get(a) == f["index"] - 1]
+            cell[f["index"]] = (fn, info, prev[0] if prev else None)
+    vol = {c["index"]: c["volume"] for c in feats}
+    last = max(vol)
+    starts = []
+    for k in range(2, last - chain_len + 2):
+        ks = range(k, k + chain_len)
+        if all(i in cell and cell[i][2] for i in ks) and \
+                any(cell[i][1]["role"] in ("add", "subtract", "pattern", "intersect") for i in ks):
+            change = abs(vol[k + chain_len - 1] - vol[k - 1]) / max(abs(vol[k - 1]), 1e-9)
+            starts.append((change, k))
+    starts.sort(reverse=True)
+    picked = []
+    for _, k in starts:  # largest overall change first, chains not overlapping
+        if all(abs(k - p) >= chain_len for p in picked):
+            picked.append(k)
+        if len(picked) >= MAX_CHAINS:
+            break
+    ends = {k + chain_len - 1: k for k in picked}
+    param_cells = [i for i in infos if not i["slug"]]
+    progress_path, current_path = out_dir / "progress.json", out_dir / "current.json"
+    progress = json.loads(progress_path.read_text()) if progress_path.exists() else {}
+    steps = []
+    for fn, info in order:
+        f = by_ret.get(info["returns"][0]) if info["slug"] and info["returns"] else None
+        if f and f["index"] in ends:  # every input of the chain exists now
+            k = ends[f["index"]]
+            ks = list(range(k, k + chain_len))
+            chain = [(cell[i][0], cell[i][1]) for i in ks]
+            names = [(cell[i][2], cell[i][1]["returns"][0]) for i in ks]
+            srcs = [cell[i][1]["source"] for i in ks]
+            params = {}
+            for name, v in ns.items():
+                if name.isupper():
+                    try:
+                        params[name] = float(v)
+                    except Exception:
+                        params[name] = None
+            d = out_dir / f"c{k:02d}"
+            d.mkdir(parents=True, exist_ok=True)
+            variants = []
+            for j in range(chain_len):
+                muts = mutations(srcs[j], params, random.Random(f"{seed}-{k}-{j}"))[:MUTS_PER_OP]
+                for t, (kind, desc, src) in enumerate(muts):
+                    key = f"c{k:02d}/s{j}_v{t:02d}"
+                    fname = f"s{j}_v{t:02d}.step"
+                    if key not in progress:
+                        _write_json(current_path, {"key": key, "t": time.time()})
+                        ok = run_chain_variant(chain, j, src, ns, d / fname)
+                        progress[key] = "ok" if ok else "fail"
+                        _write_json(progress_path, progress)
+                        _write_json(current_path, {})
+                    if progress[key] == "ok":
+                        alt = srcs[:j] + [src] + srcs[j + 1:]
+                        variants.append({"file": fname, "kind": kind, "edit": f"step {j + 1}: {desc}",
+                                         "code": canonical_chain(alt, names, params)})
+            reads = set().union(*(cell[i][1]["reads"] for i in ks))
+            steps.append({"k": k, "len": chain_len, "dir": d.name,
+                          "slug": " + ".join(cell[i][1]["slug"] for i in ks),
+                          "role": "+".join(cell[i][1]["role"] for i in ks),
+                          "helpers": [helpers[h] for h in sorted(reads & set(helpers))],
+                          "code": canonical_chain(srcs, names, params), "variants": variants})
+        res = call_cell(fn, info, ns)
+        if isinstance(res, tuple):
+            ns.update(zip(info["returns"], res))
+    (out_dir / "steps.json").write_text(json.dumps({
+        "steps": steps,
+        "param_source": "\n\n".join(i["source"] for i in param_cells if i["returns"])}, indent=1))
+
+
 # ----------------------------------------------------------------------------- main
 
 def feature(r):
@@ -333,14 +462,14 @@ def run_worker(args, max_restarts=30):
     """Run the case worker; kill and restart it whenever one variant exceeds VARIANT_TIMEOUT
     (that variant is recorded as a timeout and skipped on restart)."""
     import time
-    cid, model_py, fj, out = args
+    cid, model_py, fj, out, chain = args
     out = Path(out)
     if (out / "steps.json").exists():
         return cid, "cached"
     out.mkdir(parents=True, exist_ok=True)
     timeouts = 0
     for _ in range(max_restarts):
-        p = subprocess.Popen([sys.executable, __file__, "--worker", model_py, fj, str(out)],
+        p = subprocess.Popen([sys.executable, __file__, "--worker", model_py, fj, str(out), str(chain)],
                              stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, cwd=out)
         hung = None
         while p.poll() is None:
@@ -408,10 +537,14 @@ def zoom_box(change, origin, h, bounds):
     pad = np.maximum(0.2 * size, 0.04 * diag)
     lo, hi = lo - pad, hi + pad
     c, half = (lo + hi) / 2, np.maximum((hi - lo) / 2, 0.06 * diag)
-    return np.array([c - half, c + half])
+    lo, hi = np.maximum(c - half, bounds[0]), np.minimum(c + half, bounds[1])  # stay on the part
+    return np.array([lo, hi])
 
 
-def build_case(cid, work, states, out):
+ZOOM_MAX = 0.75  # no DETAIL panel when the zoom box spans most of the part (nothing to magnify)
+
+
+def build_case(cid, work, states, out, max_steps=3):
     """Render, validate and pick 2-3 steps for one case. Saves before / after / distractor
     renders (with a DETAIL zoom panel) and returns one record per step; answer positions
     are assigned globally in main."""
@@ -432,8 +565,8 @@ def build_case(cid, work, states, out):
 
     evaluated = []
     for st in meta["steps"]:
-        k, d = st["k"], work / st["dir"]
-        files = {"before": state[k - 1], "after": state[k]}
+        k, d, m = st["k"], work / st["dir"], st.get("len", 1)
+        files = {"before": state[k - 1], "after": state[k + m - 1]}
         files.update({v["file"]: d / v["file"] for v in st["variants"]})
         bounds = frame(files.values())
         grids, origin, h = voxel_grids(files, bounds)
@@ -441,16 +574,22 @@ def build_case(cid, work, states, out):
         if not change.any():
             continue  # the operation changes less than one voxel
         roi = zoom_box(change, origin, h, bounds)
-        # zoom from whichever view shows the operation better
-        views = []
-        for vi in (0, 1):
-            imgs = {key: render_dual(mesh(files[key]), bounds, CHECK_PX, label=False, xray=False, detail=(vi, roi))
+        if np.ptp(roi, axis=0).max() >= ZOOM_MAX * np.ptp(bounds, axis=0).max():
+            detail = None
+            imgs = {key: render_dual(mesh(files[key]), bounds, CHECK_PX, label=False, xray=False)
                     for key in ("before", "after")}
-            views.append((perceptible(imgs["before"], imgs["after"]), vi))
-        change_vis, vi = max(views)
+            change_vis = perceptible(imgs["before"], imgs["after"])
+        else:  # zoom from whichever view shows the operation better
+            views = []
+            for vi in (0, 1):
+                imgs = {key: render_dual(mesh(files[key]), bounds, CHECK_PX, label=False, xray=False, detail=(vi, roi))
+                        for key in ("before", "after")}
+                views.append((perceptible(imgs["before"], imgs["after"]), vi))
+            change_vis, vi = max(views)
+            detail = (vi, roi)
         if change_vis < PERCEPT_MIN:
             continue
-        small = {key: render_dual(mesh(p), bounds, CHECK_PX, label=False, xray=False, detail=(vi, roi))
+        small = {key: render_dual(mesh(p), bounds, CHECK_PX, label=False, xray=False, detail=detail)
                  for key, p in files.items()}
         a = grids["after"]
         chosen = []
@@ -477,29 +616,29 @@ def build_case(cid, work, states, out):
                 kinds.append(v)
         if len(kinds) >= 3:
             evaluated.append({"st": st, "change": change_vis, "distractors": kinds[:3], "files": files,
-                              "bounds": bounds, "detail": (vi, roi)})
+                              "bounds": bounds, "detail": detail})
 
-    # 2-3 steps: most visible operations first, one per role while possible
+    # up to max_steps: most visible operations first, one per role while possible
     evaluated.sort(key=lambda c: -c["change"])
     picked, roles = [], set()
     for c in evaluated:
-        if len(picked) < 3 and c["st"]["role"] not in roles:
+        if len(picked) < max_steps and c["st"]["role"] not in roles:
             picked.append(c)
             roles.add(c["st"]["role"])
     for c in evaluated:
-        if len(picked) >= 3:
+        if len(picked) >= max_steps:
             break
         if c not in picked:
             picked.append(c)
     picked.sort(key=lambda c: c["st"]["k"])
-    if len(picked) < 2:
+    if len(picked) < min(2, max_steps):
         return []
 
     records = []
     ctx = meta["param_source"]
     for c in picked:
-        st, k = c["st"], c["st"]["k"]
-        d = out / cid / f"k{k:02d}"
+        st, k, m = c["st"], c["st"]["k"], c["st"].get("len", 1)
+        d = out / cid / (f"k{k:02d}" if m == 1 else f"c{m}k{k:02d}")
         d.mkdir(parents=True, exist_ok=True)
         render = lambda key: render_dual(mesh(c["files"][key]), c["bounds"], 384, detail=c["detail"])
         render("before").save(d / "before.png")
@@ -510,24 +649,24 @@ def build_case(cid, work, states, out):
             render(v["file"]).save(tile)
             dis.append({"tile": str(tile), "code": v["code"], "kind": v["kind"], "edit": v["edit"]})
         ctx_k = ctx + ("\n\n# helper functions\n" + "\n\n".join(st["helpers"]) if st["helpers"] else "")
-        records.append({"case": cid, "step": k, "role": st["role"], "feature": st["slug"], "dir": str(d),
+        records.append({"case": cid, "step": k, "chain": m, "role": st["role"], "feature": st["slug"], "dir": str(d),
                         "ctx": ctx_k, "code": st["code"], "distractors": dis,
                         "visibility": round(c["change"], 4)})
     return records
 
 
-VIEWS_TEXT = ("Each image shows the part in four panels: two opposite isometric views (camera at "
+VIEWS_TEXT = ("Each image shows the part in panels: two opposite isometric views (camera at "
               "+X,-Y,+Z, then at -X,+Y,-Z; Z up), an X-ray wireframe from the first view's direction "
-              "(visible edges solid, hidden edges dashed), and a DETAIL panel that zooms on the orange "
-              "box drawn in one of the views. All images in this question share the same scale, "
-              "framing and zoom box.")
-API_TEXT = ("The code uses the SimpleCADAPI Python SDK (`scad`); `before` is the solid before this "
-            "operation and the function returns the new solid `after`.")
+              "(visible edges solid, hidden edges dashed) and, when the change is small, a DETAIL panel "
+              "that zooms on the orange box drawn in one of the views. All images in this question "
+              "share the same scale, framing and zoom box.")
+API_TEXT = ("The code uses the SimpleCADAPI Python SDK (`scad`); `before` is the solid before the "
+            "operation(s) and `after` is the resulting solid.")
 
 
 def make_items(rec, answer_pos, rng, out):
     """Place the true option at answer_pos (distractors shuffled around it), compose the
-    forward options sheet, and return the forward + inverse items for one step."""
+    options sheet, and return the forward item for one step or chain."""
     from PIL import Image, ImageDraw, ImageFont
     d, cid, k = Path(rec["dir"]), rec["case"], rec["step"]
     dis = rec["distractors"][:]
@@ -546,28 +685,25 @@ def make_items(rec, answer_pos, rng, out):
     dr.line([(w, 0), (w, 2 * h)], fill=(150, 150, 150), width=3)
     dr.line([(0, h), (2 * w, h)], fill=(150, 150, 150), width=3)
     sheet.save(d / "forward_options.png")
-    rel = lambda name: f"{cid}/k{k:02d}/{name}"
+    m = rec.get("chain", 1)
+    rel = lambda name: f"{cid}/{d.name}/{name}"
     answer = letters[answer_pos]
     options = {letters[i]: {"kind": o["kind"], "edit": o.get("edit")} for i, o in enumerate(opts)}
-    base = {"case": cid, "step": k, "role": rec["role"], "feature": rec["feature"]}
-    code_block = "\n\n".join(f"Option {letters[i]}:\n```python\n{o['code']}\n```" for i, o in enumerate(opts))
-    return [
-        {**base, "id": f"{cid}_k{k:02d}_fwd", "type": "op_forward_mcq",
-         "prompt": (f"{API_TEXT}\n\nParameters:\n```python\n{rec['ctx']}\n```\n\n"
-                    f"Operation:\n```python\n{rec['code']}\n```\n\n"
-                    f"Image 1 shows `before`. Image 2 shows four candidate results A-D. {VIEWS_TEXT}\n"
-                    "Which candidate is `after`, the result of applying the operation to `before`? "
-                    "Answer with a single letter."),
-         "images": [rel("before.png"), rel("forward_options.png")],
-         "answer": answer, "options": options, "grading": "exact_letter"},
-        {**base, "id": f"{cid}_k{k:02d}_inv", "type": "op_inverse_mcq",
-         "prompt": (f"{API_TEXT}\n\nParameters:\n```python\n{rec['ctx']}\n```\n\n"
-                    f"Image 1 shows `before`, image 2 shows `after`. {VIEWS_TEXT}\n\n"
-                    f"Which operation turns `before` into `after`?\n\n{code_block}\n\n"
-                    "Answer with a single letter."),
-         "images": [rel("before.png"), rel("after.png")],
-         "answer": answer, "options": options, "grading": "exact_letter"},
-    ]
+    task = f"t3-fwd-{cid}-k{k:02d}" if m == 1 else f"t3-fwd{m}-{cid}-k{k:02d}"
+    if m == 1:
+        ops = f"Operation:\n```python\n{rec['code']}\n```"
+        question = "Which candidate is `after`, the result of applying the operation to `before`?"
+    else:
+        ops = (f"Operations, applied in order: `step_1` takes `before`, each step takes the previous "
+               f"step's result, and `step_{m}` returns `after`.\n```python\n{rec['code']}\n```")
+        question = f"Which candidate is `after`, the result of applying all {m} operations to `before`?"
+    return [{"case": cid, "step": k, "chain": m, "task": task, "role": rec["role"], "feature": rec["feature"],
+             "id": f"{cid}_{d.name}_fwd", "type": "op_forward_mcq",
+             "prompt": (f"{API_TEXT}\n\nParameters:\n```python\n{rec['ctx']}\n```\n\n{ops}\n\n"
+                        f"Image 1 shows `before`. Image 2 shows four candidate results A-D. {VIEWS_TEXT}\n"
+                        f"{question} Answer with a single letter."),
+             "images": [rel("before.png"), rel("forward_options.png")],
+             "answer": answer, "options": options, "grading": "exact_letter"}]
 
 
 def build_case_safe(args):
@@ -580,7 +716,11 @@ def build_case_safe(args):
 
 def main():
     if len(sys.argv) > 1 and sys.argv[1] == "--worker":
-        worker(*sys.argv[2:5])
+        chain = int(sys.argv[5]) if len(sys.argv) > 5 else 1
+        if chain == 1:
+            worker(*sys.argv[2:5])
+        else:
+            chain_worker(*sys.argv[2:5], chain)
         return
     ap = argparse.ArgumentParser()
     ap.add_argument("cases")
@@ -590,24 +730,31 @@ def main():
     ap.add_argument("--n", type=int, default=33)
     ap.add_argument("--jobs", type=int, default=6)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--chain", type=int, default=1, help="operations per question (1 = single step)")
+    ap.add_argument("--case-list", help="catalog.csv of an earlier build: use exactly these cases")
     a = ap.parse_args()
     cases, states, out = Path(a.cases), Path(a.states), Path(a.out)
-    work = out / "_work"
+    work = out / ("_work" if a.chain == 1 else f"_work_chain{a.chain}")
+    max_steps = 3 if a.chain == 1 else 2
     ranked = select_cases(a.stats, states, a.n)
+    if a.case_list:
+        keep = [r["id"] for r in csv.DictReader(open(a.case_list))]
+        ranked = sorted((r for r in ranked if r["id"] in keep), key=lambda r: keep.index(r["id"]))
+        a.n = len(ranked)
     print(f"{len(ranked)} eligible cases (complete, verified, >= {MIN_STEPS} steps, deduplicated)")
     records, used, pos = [], [], 0
     while len(used) < a.n and pos < len(ranked):
         batch = ranked[pos:pos + (a.n - len(used)) + 4]
         pos += len(batch)
         jobs = [(r["id"], str((cases / r["id"] / "model.py").resolve()),
-                 str((states / r["id"] / "features.json").resolve()), str((work / r["id"]).resolve()))
+                 str((states / r["id"] / "features.json").resolve()), str((work / r["id"]).resolve()), a.chain)
                 for r in batch]
         with ProcessPoolExecutor(a.jobs) as ex:
             for cid, status in ex.map(run_worker, jobs):
                 print(cid, "worker", status, flush=True)
         ready = [r for r in batch if (work / r["id"] / "steps.json").exists()]
         with ProcessPoolExecutor(a.jobs) as ex:
-            built = list(ex.map(build_case_safe, [(r["id"], work / r["id"], states, out) for r in ready]))
+            built = list(ex.map(build_case_safe, [(r["id"], work / r["id"], states, out, max_steps) for r in ready]))
         for r, recs in zip(ready, built):
             if len(used) >= a.n:
                 break
@@ -618,7 +765,7 @@ def main():
                 print(cid, f"faces={r['faces']}", "steps", [x["step"] for x in recs],
                       [x["role"] for x in recs], flush=True)
             else:
-                print(cid, "skipped (fewer than 2 usable steps)", flush=True)
+                print(cid, "skipped (not enough usable steps)", flush=True)
     # balanced answers: each letter used len/4 (+-1) times, order shuffled with the seed
     rng = random.Random(a.seed)
     positions = [i % 4 for i in range(len(records))]

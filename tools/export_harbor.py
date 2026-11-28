@@ -6,8 +6,9 @@
 Writes one directory per task item:
   t1-scan-<model>     scan point cloud -> /workspace/answer.step   (reward: volume IoU)
   t2-views-<model>    four-view sheet  -> /workspace/answer.step   (reward: volume IoU)
-  t3-fwd-<case>-kNN   before + code    -> letter in /workspace/answer.txt (reward 1 / 0)
-  t3-inv-<case>-kNN   before + after   -> letter in /workspace/answer.txt (reward 1 / 0)
+  t3-fwd-<case>-kNN   before + one operation's code    -> letter (reward 1 / 0)
+  t3-fwd2-<case>-kNN  before + 2 consecutive operations -> letter (reward 1 / 0)
+  t3-fwd3-<case>-kNN  before + 3 consecutive operations -> letter (reward 1 / 0)
 Reference answers live only in tests/ (verifier) and solution/ (oracle), never in the
 agent image. Verification runs in a separate sandbox; the answer reaches it as an artifact.
 """
@@ -222,7 +223,8 @@ def export_t1_t2(bench, scans, views, out):
 def mcq_task(out, name, item, ops_root, images, instruction):
     d = out / name
     write(d / "task.toml", task_toml("geometric-reasoning", ["cad", "mcq", item["role"], "vision", "code"],
-                                     "Predict the effect of one CAD modeling operation",
+                                     "Predict the effect of one CAD modeling operation" if item.get("chain", 1) == 1
+                                     else f"Predict the effect of {item['chain']} consecutive CAD modeling operations",
                                      "/workspace/answer.txt", 900, 120, 1, 1024))
     write(d / "instruction.md", instruction)
     write(d / "environment" / "Dockerfile", MCQ_DOCKERFILE)
@@ -237,21 +239,23 @@ def mcq_task(out, name, item, ops_root, images, instruction):
           executable=True)
 
 
-def export_t3(ops_root, out):
-    n = 0
-    for line in open(ops_root / "tasks.jsonl"):
-        it = json.loads(line)
-        kind = "fwd" if it["type"] == "op_forward_mcq" else "inv"
-        name = f"t3-{kind}-{it['case']}-k{it['step']:02d}"
-        prompt = it["prompt"]
-        # the source prompt says "Image 1 / Image 2"; point at the files the agent has
-        prompt = re.sub(r"Answer with a single letter\.\s*$", "", prompt).rstrip()
-        title = "# Predict the result of a CAD operation" if kind == "fwd" else "# Identify a CAD operation"
-        images = "\n".join(f"- Image {i}: `/workspace/inputs/image{i}.png`" for i in range(1, len(it["images"]) + 1))
-        text = (f"{title}\n\n{prompt}\n\n## Files\n\n{images}\n\n## Answer\n\n"
-                "Write a single letter (A, B, C or D) to `/workspace/answer.txt`.\n")
-        mcq_task(out, name, it, ops_root, it["images"], text)
-        n += 1
+def export_t3(ops_roots, out):
+    """T3 items from one or more builds (single step, 2-step chains, ...), forward only."""
+    n = {}
+    for ops_root in ops_roots:
+        for line in open(ops_root / "tasks.jsonl"):
+            it = json.loads(line)
+            if it["type"] != "op_forward_mcq":
+                continue
+            m = it.get("chain", 1)
+            name = it.get("task") or f"t3-fwd-{it['case']}-k{it['step']:02d}"
+            prompt = re.sub(r"Answer with a single letter\.\s*$", "", it["prompt"]).rstrip()
+            title = "# Predict the result of a CAD operation" if m == 1 else f"# Predict the result of {m} CAD operations"
+            images = "\n".join(f"- Image {i}: `/workspace/inputs/image{i}.png`" for i in range(1, len(it["images"]) + 1))
+            text = (f"{title}\n\n{prompt}\n\n## Files\n\n{images}\n\n## Answer\n\n"
+                    "Write a single letter (A, B, C or D) to `/workspace/answer.txt`.\n")
+            mcq_task(out, name, it, ops_root, it["images"], text)
+            n[m] = n.get(m, 0) + 1
     return n
 
 
@@ -260,13 +264,14 @@ def main():
     ap.add_argument("--bench", type=Path, required=True)
     ap.add_argument("--scans", type=Path, required=True)
     ap.add_argument("--views", type=Path, required=True)
-    ap.add_argument("--ops", type=Path, required=True)
+    ap.add_argument("--ops", type=Path, nargs="+", required=True, help="T3 builds (single step, chains)")
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args()
     if a.out.exists():
         shutil.rmtree(a.out)
     n = export_t1_t2(a.bench, a.scans, a.views, a.out)
-    n["t3"] = export_t3(a.ops, a.out)
+    for m, c in sorted(export_t3(a.ops, a.out).items()):
+        n["t3" if m == 1 else f"t3-chain{m}"] = c
     print(f"exported {sum(n.values())} tasks to {a.out}: {n}")
 
 
