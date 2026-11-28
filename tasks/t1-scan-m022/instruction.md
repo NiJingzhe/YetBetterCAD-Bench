@@ -9,8 +9,14 @@ A machined part was scanned on a turntable with a structured-light 3D scanner. R
 - `x`, `y`, `z` (float32, millimetres)
 - `nx`, `ny`, `nz` (float32, surface normal pointing toward the sensor)
 - `view` (int16, index of the sensor position that captured it)
+- `intensity` (float32, 0-1, relative signal quality of the point)
 
-Like a real scan, it has holes where the sensor could not see (deep pockets, narrow gaps, hidden faces), dropped points at sharp edges, and a little measurement noise.
+The part was scanned in two passes, the second with the part flipped over, and the views were registered into one cloud. Like a real scan it is imperfect:
+
+- holes where the sensor could not see (deep pockets, narrow gaps, the faces resting on the turntable) or got no usable signal (shiny, dark or translucent surfaces, steep grazing angles);
+- measurement noise that grows on weak-signal surfaces;
+- small registration errors between views and between the two passes, so some surfaces appear slightly doubled;
+- stray outlier points (reflection ghosts behind shiny surfaces, flying points at edges).
 
 ## Output
 

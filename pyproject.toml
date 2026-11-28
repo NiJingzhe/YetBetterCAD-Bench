@@ -14,6 +14,7 @@ dependencies = [
     "matplotlib==3.11.2",
     "simplecadapi==2.3.0.post1",
     "marimo==0.26.0",
+    "open3d==0.20.0",  # only tools/viz_scan_compare.py (Poisson meshes of scans)
 ]
 
 [tool.uv]

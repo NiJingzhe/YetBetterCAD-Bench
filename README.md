@@ -39,7 +39,15 @@ Report each family separately: T1 and T2 rewards are in [0, 1] (see Scoring), T3
 | `t3-fwd2-*` | 38 | part before 2 consecutive operations + their code, 4 candidate results | reasoning + `Answer: X` (single model call) | 1 / 0 |
 | `t3-fwd3-*` | 34 | part before 3 consecutive operations + their code, 4 candidate results | reasoning + `Answer: X` (single model call) | 1 / 0 |
 
-**T1, scan → STEP.** Reverse engineering from a scan is everyday paid work. The input is a ray-traced turntable scan: a 3-turn helical path from 10° to 75° elevation, then the part is flipped and scanned again (96 stops of a 320 × 240 depth sensor). A point is kept only if the projector also sees it; flying pixels at depth jumps are dropped; deep pockets lose points to simulated inter-reflection. Median surface coverage is 80% (range 38–100%), so the model has to infer what the scanner missed.
+**T1, scan → STEP.** Reverse engineering from a scan is everyday paid work. The input is a ray-traced simulation of a structured-light turntable scanner (`tools/scan_sim.py`, `realistic` preset): a 3-turn helical path from 10° to 75° elevation, then the part is flipped and scanned again (96 stops of a 320 × 240 depth sensor). Holes and errors come from the same causes as on a real scanner:
+
+- **occlusion**: a point counts only if both camera and projector see it; deep pockets lose points to inter-reflection;
+- **materials**: every B-rep face is matte, glossy, dark or translucent; glossy faces saturate in the specular direction, dark faces return too little light, translucent faces bias depth into the part;
+- **signal**: return intensity falls with incidence angle and range under ambient light; noise grows as the signal weakens and points below a signal-to-noise threshold are lost;
+- **registration**: every view carries a small rigid error, and the flipped second pass a larger one (0.05–0.2°, 0.05–0.2% of the diagonal), so surfaces appear slightly doubled;
+- **outliers**: multipath ghosts behind shiny surfaces and flying points at depth edges (about 1% of points).
+
+Median surface coverage is 74% (range 28–100%), so the model has to infer what the scanner missed and reject what it got wrong.
 
 **T2, views → STEP.** Front, right and top views at one scale plus an isometric view, ray traced from the B-rep, with true CAD edges drawn as lines.
 

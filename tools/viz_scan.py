@@ -5,6 +5,7 @@ Usage: python tools/viz_scan.py build/bench_100 build/scan_out m014 m024 m005 --
 import argparse
 import csv
 import json
+import sys
 from pathlib import Path
 
 import matplotlib
@@ -12,6 +13,9 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).parent))
+from scan_sim import read_ply
 
 ap = argparse.ArgumentParser()
 ap.add_argument("bench")
@@ -24,11 +28,7 @@ Path(a.out).mkdir(exist_ok=True)
 
 for mid in a.ids:
     meta = json.loads((Path(a.scan_root) / mid / f"{mid}.json").read_text())
-    raw = np.fromfile(Path(a.scan_root) / mid / f"{mid}.ply", dtype=np.uint8)
-    hdr_end = raw.tobytes().index(b"end_header\n") + len("end_header\n")
-    dt = np.dtype([("x", "<f4"), ("y", "<f4"), ("z", "<f4"), ("nx", "<f4"),
-                   ("ny", "<f4"), ("nz", "<f4"), ("view", "<i2")])
-    d = np.frombuffer(raw[hdr_end:].tobytes(), dtype=dt)
+    d = read_ply(Path(a.scan_root) / mid / f"{mid}.ply")
     P = np.stack([d["x"], d["y"], d["z"]], 1)
     N = np.stack([d["nx"], d["ny"], d["nz"]], 1)
     s = meta["stats"]
