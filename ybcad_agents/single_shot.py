@@ -9,7 +9,8 @@ without such a line counts as no answer.
       -a ybcad_agents.single_shot:SingleShotAgent -m openai/<model> --effort medium
 
 Endpoint and key come from OPENAI_BASE_URL (default https://api.openai.com/v1) and
-OPENAI_API_KEY. The request, reply and token usage are saved in the trial's agent logs.
+OPENAI_API_KEY. Provider-specific request fields (e.g. a thinking switch) can be merged in
+as JSON through YBCAD_EXTRA_BODY. The request, reply and token usage are saved in the trial's agent logs.
 """
 import asyncio
 import base64
@@ -110,8 +111,12 @@ class SingleShotAgent(BaseAgent):
         payload = {"model": model, "messages": [{"role": "user", "content": content}]}
         if self._effort:
             payload["reasoning_effort"] = self._effort
+        if os.environ.get("YBCAD_EXTRA_BODY"):
+            payload.update(json.loads(os.environ["YBCAD_EXTRA_BODY"]))
         data = await self._call(payload)
-        reply = (data.get("choices") or [{}])[0].get("message", {}).get("content") or ""
+        message = (data.get("choices") or [{}])[0].get("message", {})
+        reply = message.get("content") or ""
+        thinking = message.get("reasoning_content") or ""  # providers that return hidden reasoning
         letter = parse_letter(reply)
         await environment.exec(f"printf '%s\\n' '{letter}' > {ANSWER_PATH}")
         usage = data.get("usage") or {}
@@ -123,4 +128,5 @@ class SingleShotAgent(BaseAgent):
         self.logs_dir.mkdir(parents=True, exist_ok=True)
         (self.logs_dir / "single_shot.json").write_text(json.dumps({
             "model": model, "reasoning_effort": self._effort, "prompt": prompt, "n_images": len(images),
-            "reply": reply, "parsed_letter": letter, "usage": usage}, ensure_ascii=False, indent=1))
+            "extra_body": os.environ.get("YBCAD_EXTRA_BODY"), "reply": reply, "thinking": thinking,
+            "parsed_letter": letter, "usage": usage}, ensure_ascii=False, indent=1))
